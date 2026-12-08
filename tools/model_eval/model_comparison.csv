@@ -1,0 +1,3 @@
+model,size_mb,precision,recall,mAP50,mAP50_95,preprocess_ms,inference_ms,postprocess_ms,total_ms,inference_fps,end_to_end_fps
+yolo26n_fp32.tflite,9.9,0.9467,0.9348,0.9632,0.7117,4.49,201.9,2.35,208.74,4.95,4.79
+yolo26n_w8a32.tflite,2.85,0.9305,0.9525,0.9628,0.7084,5.01,273.42,2.71,281.14,3.66,3.56

@@ -1,0 +1,6 @@
+"Model","Threads","RequestedRuns","MeanMs","InferenceFPS","Status"
+"YOLO26n\best.tflite","4","100","72.12","13.87","OK"
+"YOLO26n\best_int8.tflite","4","100","81.508","12.27","OK"
+"YOLO26n\best_w8a32.tflite","4","100","135.977","7.35","OK"
+"YOLO26n\yolo26n_w8a32_416.tflite","4","100","62.382","16.03","OK"
+"YOLO26n\yolo26n_w8a32_512.tflite","4","100","71.436","14","OK"

@@ -1,0 +1,52 @@
+[
+  {
+    "model": "yolo26n_fp32.tflite",
+    "size_mb": 9.9,
+    "precision": 0.9467,
+    "recall": 0.9348,
+    "mAP50": 0.9632,
+    "mAP50_95": 0.7117,
+    "preprocess_ms": 4.49,
+    "inference_ms": 201.9,
+    "postprocess_ms": 2.35,
+    "per_class_ap50": {
+      "awake": 0.995,
+      "drowsy_eye": 0.8665,
+      "eating_drinking": 0.9067,
+      "hair_and_makeup": 0.995,
+      "nodding": 0.995,
+      "talking_phone": 0.9367,
+      "texting_phone": 0.9861,
+      "turning": 0.9933,
+      "yawn": 0.995
+    },
+    "total_ms": 208.74,
+    "inference_fps": 4.95,
+    "end_to_end_fps": 4.79
+  },
+  {
+    "model": "yolo26n_w8a32.tflite",
+    "size_mb": 2.85,
+    "precision": 0.9305,
+    "recall": 0.9525,
+    "mAP50": 0.9628,
+    "mAP50_95": 0.7084,
+    "preprocess_ms": 5.01,
+    "inference_ms": 273.42,
+    "postprocess_ms": 2.71,
+    "per_class_ap50": {
+      "awake": 0.995,
+      "drowsy_eye": 0.8708,
+      "eating_drinking": 0.9073,
+      "hair_and_makeup": 0.995,
+      "nodding": 0.995,
+      "talking_phone": 0.9346,
+      "texting_phone": 0.9786,
+      "turning": 0.9937,
+      "yawn": 0.995
+    },
+    "total_ms": 281.14,
+    "inference_fps": 3.66,
+    "end_to_end_fps": 3.56
+  }
+]

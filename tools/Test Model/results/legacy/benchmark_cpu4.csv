@@ -1,0 +1,4 @@
+"Model","Threads","RequestedRuns","MeanMs","InferenceFPS"
+"best","4","30","92.468","10.81"
+"best_int8","4","30","61.829","16.17"
+"best_w8a32","4","30","119.952","8.34"
