@@ -2,10 +2,7 @@ part of '../app_shell.dart';
 
 // Help & Safety Guide page: search, category chips and FAQ answers.
 
-// ── Page ─────────────────────────────────────────────────────────────────────
-/// Offline Help & Safety Guide: searchable FAQ grouped by category.
-/// Opened from Settings and Session Summary only, never from the live
-/// monitoring screen, so the driver is not invited to read while driving.
+// Page
 class HelpGuidePage extends StatefulWidget {
   const HelpGuidePage({super.key, required this.onBack});
 
@@ -15,8 +12,6 @@ class HelpGuidePage extends StatefulWidget {
   State<HelpGuidePage> createState() => _HelpGuidePageState();
 }
 
-/// Icon and colour for each guide category (content stays in
-/// features/help_guide.dart, free of Flutter).
 (IconData, Color) _categoryStyle(String title) => switch (title) {
   'Safety Score' => (Icons.speed, _Palette.primary),
   'Detection' => (Icons.visibility_outlined, _Palette.fatigueSeries),
@@ -31,7 +26,6 @@ class _HelpGuidePageState extends State<HelpGuidePage> {
   final Set<String> _open = {};
   late final List<FaqCategory> _guide = buildHelpGuide();
 
-  /// Category chip filter; null shows all.
   String? _category;
 
   @override
@@ -170,9 +164,7 @@ class _HelpGuidePageState extends State<HelpGuidePage> {
   }
 }
 
-// ── Hero & category chips ────────────────────────────────────────────────────
-/// Dark intro card: what the guide is, the score bands at a glance and a
-/// "read when parked" reminder.
+// Hero & category chips
 class _GuideHero extends StatelessWidget {
   const _GuideHero({required this.answers, required this.topics});
 
@@ -356,7 +348,7 @@ class _CategoryChip extends StatelessWidget {
   );
 }
 
-// ── FAQ list ─────────────────────────────────────────────────────────────────
+// FAQ list
 class _GuideSectionHeader extends StatelessWidget {
   const _GuideSectionHeader({required this.title, required this.count});
 
@@ -488,7 +480,6 @@ class _FaqTile extends StatelessWidget {
   );
 }
 
-/// Paragraphs split by blank lines; "• " lines become coloured bullets.
 class _FaqAnswer extends StatelessWidget {
   const _FaqAnswer({required this.text, required this.color});
 

@@ -11,7 +11,7 @@ import 'face_placement.dart';
 // 1 Detection types & models · 2 Events · 3 Model speed stats
 // · 4 Model service · 5 Detection controller & benchmark
 
-// ── 1. Detection types & model options ───────────────────────────────────────
+// 1. Detection types & model options
 
 enum BehaviourDetectionStatus {
   waiting,
@@ -46,13 +46,10 @@ class BehaviourDetectionSnapshot {
 
   final BehaviourDetectionStatus status;
 
-  /// Driver crop used for this result (upright, not mirrored); null = full
-  /// frame. Boxes in [detections] are already mapped to the full frame.
   final Rect? crop;
   final List<BehaviourDetection> detections;
   final DateTime? updatedAt;
 
-  /// Measured latency of the inference that produced this result.
   final InferenceTiming? timing;
 
   static const waiting = BehaviourDetectionSnapshot(
@@ -71,8 +68,6 @@ abstract interface class BehaviourDetectionFeed {
 }
 
 abstract interface class CameraFrameJpegEncoder {
-  /// [crop] (upright, 0–1, same aspect as the frame) is cut out after the
-  /// rotation, before the JPEG is made; null = full frame.
   Future<Uint8List> encode(FaceAnalysisFrame frame, {Rect? crop});
 }
 
@@ -153,22 +148,16 @@ enum BehaviourModelOption {
     required this.inputSize,
   });
 
-  /// Stable identifier stored with settings and per-session performance.
   final String id;
   final String label;
 
-  /// Bundled .tflite file.
   final String assetPath;
   final String description;
 
-  /// Network, e.g. "YOLO26n".
   final String architecture;
 
-  /// Weight/activation precision, e.g. "W8A32" (8-bit weights, 32-bit
-  /// float activations).
   final String quantisation;
 
-  /// Square input image size in pixels.
   final int inputSize;
 
   static const defaultOption = BehaviourModelOption.yolo26nInt8Input512;
@@ -180,7 +169,6 @@ enum BehaviourModelOption {
     return null;
   }
 
-  /// Display label for a stored id, including models no longer bundled.
   static String labelForId(String id) =>
       tryFromId(id)?.label ?? _retiredLabels[id] ?? id;
 
@@ -193,7 +181,7 @@ enum BehaviourModelOption {
   };
 }
 
-// ── 2. Detection events (categories, duplicate filter) ───────────────────────
+// 2. Detection events (categories, duplicate filter)
 
 enum DetectionEventCategory {
   fatigue('Fatigue'),
@@ -228,12 +216,8 @@ DetectionEventCategory? tryCategoryForEventType(String eventType) {
   };
 }
 
-/// The model and the face rules can report the same nod / turn / eye
-/// closure; one event type is saved at most once within this window.
 const duplicateEventWindow = Duration(seconds: 3);
 
-/// Turns fresh model outputs into one local event per continuous class episode.
-/// A completed inference frame without a class ends that class's episode.
 class DetectionEventTracker {
   DetectionEventTracker({required this.sessionId});
 
@@ -241,8 +225,6 @@ class DetectionEventTracker {
   final Set<String> _activeClasses = {};
   List<String> _lastEnded = const [];
 
-  /// Classes whose episode ended in the last [consume] call: a completed
-  /// frame without the class, or a model error/stop.
   List<String> get lastEnded => _lastEnded;
 
   List<DetectionEvent> consume(BehaviourDetectionSnapshot snapshot) {
@@ -310,23 +292,18 @@ class DetectionEventTracker {
   };
 }
 
-// ── 3. Model speed statistics ────────────────────────────────────────────────
+// 3. Model speed statistics
 
-/// Timing of one behaviour-model inference, measured in the app.
 class InferenceTiming {
   const InferenceTiming({required this.encode, required this.inference});
 
-  /// Camera frame to JPEG conversion before the model is called.
   final Duration encode;
 
-  /// Model call as seen from Dart: transfer, pre-processing, network and
-  /// post-processing (NMS).
   final Duration inference;
 
   Duration get total => encode + inference;
 }
 
-/// Latency statistics for one model over one monitoring session.
 class InferencePerformanceSummary {
   const InferencePerformanceSummary({
     required this.modelId,
@@ -348,17 +325,12 @@ class InferencePerformanceSummary {
   final double maxMs;
   final double meanEncodeMs;
 
-  /// Mean time from camera frame to model result.
   double get meanEndToEndMs => meanMs + meanEncodeMs;
 
-  /// Frames per second the model call alone could sustain back to back.
   double get inferenceFps => _fps(meanMs);
 
-  /// Frames per second for the whole frame-to-result path (encode + model).
   double get pipelineFps => _fps(meanEndToEndMs);
 
-  /// Frames actually analysed per second of monitoring. The app throttles the
-  /// model to about one frame per second, so this stays at or below ~1.
   double? analysedFps(Duration sessionDuration) =>
       sessionDuration.inMilliseconds <= 0
           ? null
@@ -391,7 +363,6 @@ class InferencePerformanceSummary {
 
 double _fps(double ms) => ms <= 0 ? 0 : 1000 / ms;
 
-/// Collects inference timings during a session.
 class InferencePerformanceTracker {
   InferencePerformanceTracker(this.modelId);
 
@@ -410,7 +381,6 @@ class InferencePerformanceTracker {
     _encodeMs.add(timing.encode.inMicroseconds / 1000);
   }
 
-  /// Null until at least one inference completed.
   InferencePerformanceSummary? summarize() {
     if (_inferenceMs.isEmpty) return null;
     final sorted = List.of(_inferenceMs)..sort();
@@ -429,14 +399,12 @@ class InferencePerformanceTracker {
   static double _mean(List<double> values) =>
       values.reduce((a, b) => a + b) / values.length;
 
-  /// Nearest-rank percentile of an ascending, non-empty list.
   static double percentile(List<double> sorted, double p) {
     final rank = (p / 100 * sorted.length).ceil();
     return sorted[math.max(0, math.min(sorted.length - 1, rank - 1))];
   }
 }
 
-/// Cross-session latency comparison for one model.
 class ModelPerformanceComparison {
   const ModelPerformanceComparison({
     required this.modelId,
@@ -451,17 +419,14 @@ class ModelPerformanceComparison {
   final int sessionCount;
   final int inferenceCount;
 
-  /// Inference-weighted mean latency across sessions.
   final double meanMs;
 
-  /// Average of the per-session p95 values.
   final double meanP95Ms;
   final double meanEncodeMs;
 
   double get inferenceFps => _fps(meanMs);
   double get pipelineFps => _fps(meanMs + meanEncodeMs);
 
-  /// Groups per-session summaries by model, fastest model first.
   static List<ModelPerformanceComparison> compare(
     Iterable<InferencePerformanceSummary> sessions,
   ) {
@@ -493,11 +458,8 @@ class ModelPerformanceComparison {
   }
 }
 
-// ── 4. Model service (load model, run on a frame) ────────────────────────────
+// 4. Model service (load model, run on a frame)
 
-/// Owns the bundled TFLite behaviour model (run on CPU through the
-/// ultralytics_yolo plugin). Predictions are intentionally not mapped to
-/// driver states or alerts here.
 class BehaviourModelService implements BehaviourModelRunner {
   BehaviourModelService._();
 
@@ -508,18 +470,14 @@ class BehaviourModelService implements BehaviourModelRunner {
   Future<bool>? _loadOperation;
   String? _lastFailure;
 
-  /// The model that is loaded, or will be loaded by [loadBundledModel].
   BehaviourModelOption get selectedModel => _selected;
 
-  /// Runtime in use, or why loading failed.
   String get runtimeDetail =>
       isLoaded ? 'LiteRT · CPU' : _lastFailure ?? 'Not loaded';
 
   @override
   bool get isLoaded => _model?.isInitialized ?? false;
 
-  /// Switches to [option], releasing the previous model. Returns whether the
-  /// new model loaded. Callers must not switch during a monitoring session.
   Future<bool> selectModel(BehaviourModelOption option) async {
     if (option == _selected) return loadBundledModel();
     await _loadOperation?.catchError((_) => false);
@@ -581,16 +539,10 @@ class BehaviourModelService implements BehaviourModelRunner {
     return applyClassThresholds(parseDetections(response['detections']));
   }
 
-  /// Usual minimum confidence for every class (the plugin default).
   static const riskConfidenceThreshold = 0.25;
 
-  /// Lower minimum for `awake` only, so the Monitoring badge can show it more
-  /// often. `awake` is display only, so events, score and alerts are the same
-  /// as at 0.25.
   static const awakeConfidenceThreshold = 0.15;
 
-  /// Keeps `awake` at [awakeConfidenceThreshold] or above and every other
-  /// class at [riskConfidenceThreshold] or above.
   @visibleForTesting
   static List<BehaviourDetection> applyClassThresholds(
     List<BehaviourDetection> detections,
@@ -616,7 +568,6 @@ class BehaviourModelService implements BehaviourModelRunner {
     await _release();
   }
 
-  /// Converts the plugin's raw detection maps, skipping malformed entries.
   @visibleForTesting
   static List<BehaviourDetection> parseDetections(Object? rawDetections) {
     if (rawDetections is! List) return const [];
@@ -680,7 +631,7 @@ class AndroidCameraFrameEncoder implements CameraFrameJpegEncoder {
   }
 }
 
-// ── 5. Detection controller & benchmark ──────────────────────────────────────
+// 5. Detection controller & benchmark
 
 class BehaviourDetectionController
     extends ValueNotifier<BehaviourDetectionSnapshot> {
@@ -697,7 +648,6 @@ class BehaviourDetectionController
   final CameraFrameJpegEncoder _encoder;
   final DateTime Function() _clock;
 
-  /// Driver crop for the next frame (adaptive ROI); read once per frame.
   final Rect? Function() _cropRegion;
   DateTime? _lastFrameAt;
   Future<void>? _pending;
@@ -811,7 +761,6 @@ class ModelBenchmark {
   static const defaultRuns = 30;
   static const defaultWarmup = 3;
 
-  /// A uniform grey NV21 frame of a typical front-camera preview size.
   static FaceAnalysisFrame syntheticFrame({
     int width = 640,
     int height = 480,
@@ -827,7 +776,6 @@ class ModelBenchmark {
     );
   }
 
-  /// Warm-up runs (first-run shader compilation, caches) are not recorded.
   static Future<InferencePerformanceSummary?> run({
     required BehaviourModelRunner model,
     required CameraFrameJpegEncoder encoder,

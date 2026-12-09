@@ -1,23 +1,14 @@
-// Offline Help & Safety Guide content (docs/04, docs/06).
-//
-// Every number below is read from the code that applies it (ScoringConfig,
-// TemporalRiskRules, AlertPolicy, LightingMonitor, CalibrationConfig), so
-// the answers change if a rule changes. Edit wording here; edit rules in
-// their own classes.
-
 import 'alerts.dart';
 import 'calibration.dart';
 import 'detection.dart';
 import 'risk_rules.dart';
 
-// ── 1. FAQ types ─────────────────────────────────────────────────────────────
+// 1. FAQ types
 class FaqEntry {
   const FaqEntry({required this.question, required this.answer});
 
   final String question;
 
-  /// Plain text. Paragraphs are separated by a blank line; lines starting
-  /// with "• " are shown as bullets.
   final String answer;
 
   bool matches(String query) {
@@ -35,11 +26,10 @@ class FaqCategory {
   final List<FaqEntry> entries;
 }
 
-/// The published paper that inspired the penalty-based approach.
 const referencePaperUrl =
     'https://link.springer.com/article/10.1007/s10791-026-10217-7';
 
-// ── 2. Number formatting ─────────────────────────────────────────────────────
+// 2. Number formatting
 String _seconds(Duration d) {
   final s = d.inMilliseconds / 1000;
   return s == s.roundToDouble()
@@ -57,7 +47,7 @@ String _tiers(List<ScoreTier> tiers, {bool percent = false}) => tiers
     )
     .join('; ');
 
-// ── 3. Guide content (built from the live rules) ─────────────────────────────
+// 3. Guide content (built from the live rules)
 List<FaqCategory> buildHelpGuide({
   ScoringConfig scoring = const ScoringConfig(),
   CalibrationConfig calibration = const CalibrationConfig(),

@@ -1,8 +1,3 @@
-// CSV export of saved sessions (real or demo): one CSV per table, columns
-// match the SQLite tables. Real data leaves the app only when the driver
-// picks a save location in Android's "Save as" screen (docs/09).
-// 1 Export types · 2 Build the CSV files · 3 Save as a .zip (Android)
-
 import 'package:flutter/services.dart';
 
 import '../features/detection.dart';
@@ -13,10 +8,6 @@ import '../models/analytics_records.dart';
 import '../models/detection_event.dart';
 import '../models/session_record.dart';
 
-// ── 1. Export types ──────────────────────────────────────────────────────────
-
-/// One session with everything saved for it. Score and model speed are
-/// null for sessions saved before they were recorded.
 class ExportSession {
   const ExportSession({
     required this.id,
@@ -31,7 +22,6 @@ class ExportSession {
 
   final int id;
 
-  /// Session title (real data) or driving profile (demo data).
   final String label;
   final SessionRecord record;
   final List<DetectionEvent> events;
@@ -41,7 +31,7 @@ class ExportSession {
   final InferencePerformanceSummary? performance;
 }
 
-// ── 2. Build the CSV files ───────────────────────────────────────────────────
+// 2. Build the CSV files
 
 String _csv(List<String> header, Iterable<List<Object?>> rows) {
   String cell(Object? v) {
@@ -58,8 +48,6 @@ int _count(ExportSession s, DetectionEventCategory c) =>
 
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-/// One CSV per table, keyed by file name. [labelColumn] names the
-/// [ExportSession.label] column ("title" for real data, "profile" for demo).
 Map<String, String> sessionsCsv(
   List<ExportSession> sessions, {
   String labelColumn = 'title',
@@ -323,11 +311,7 @@ Map<String, String> sessionsCsv(
   ),
 };
 
-// ── 3. Save as a .zip (Android) ──────────────────────────────────────────────
-
-/// Opens Android's "Save as" screen and writes [files] into one .zip at the
-/// place the driver picks. No storage permission is needed. Returns false
-/// when the driver cancels.
+// 3. Save as a .zip (Android)
 class DataExportService {
   DataExportService({MethodChannel? channel})
     : _channel = channel ?? const MethodChannel('roadaware/export');

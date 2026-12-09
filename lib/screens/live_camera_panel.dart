@@ -8,7 +8,7 @@ import '../features/face_placement.dart';
 
 // Live camera panel: preview, placement/detection overlays, demo driver.
 
-// ── Panel ────────────────────────────────────────────────────────────────────
+// Panel
 class LiveCameraPanel extends StatefulWidget {
   const LiveCameraPanel({
     super.key,
@@ -37,14 +37,8 @@ class LiveCameraPanel extends StatefulWidget {
   final ValueChanged<CameraPreviewStatus>? onCameraStatusChanged;
   final bool liveCalibrationSampling;
 
-  /// Fills the parent's constraints (no card, no fixed aspect ratio) so a
-  /// screen can lay out without scrolling. Status and retry buttons are drawn
-  /// inside the camera area.
   final bool fillAvailableSpace;
 
-  /// Drawn over the preview while the camera is ready: top-left in the
-  /// monitoring layout, bottom-right in [compactSetup] (replacing the
-  /// "Live front camera" label).
   final Widget? overlay;
 
   @override
@@ -416,9 +410,6 @@ class _LiveCameraPanelState extends State<LiveCameraPanel>
     ),
   );
 
-  /// Emulator (VM) only: an illustrated driver shown while the camera is
-  /// off or sees no face, so demos are not an empty frame. It is drawn, not
-  /// detected, and is labelled as such.
   Widget _demoDriverLayer(bool ready, CameraFeed? feed) {
     final placement = ready ? feed?.placement : null;
     return Positioned.fill(
@@ -626,9 +617,7 @@ class _LiveCameraPanelState extends State<LiveCameraPanel>
   }
 }
 
-// ── Small overlays ───────────────────────────────────────────────────────────
-/// TESTING ONLY (debug builds): an almost invisible front/back camera
-/// switch in the preview's bottom-left corner.
+// Small overlays
 class _HiddenLensFlip extends StatelessWidget {
   const _HiddenLensFlip({required this.onTap});
 
@@ -734,9 +723,7 @@ class _IdleFaceGuidePainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-// ── Demo driver (Demo version only) ──────────────────────────────────────────
-/// Illustrated stand-in driver for emulator demos. Not a real person, not a
-/// detection: it never feeds the face analysis or the models.
+// Demo driver (Demo version only)
 class DemoDriver extends StatelessWidget {
   const DemoDriver({super.key});
 

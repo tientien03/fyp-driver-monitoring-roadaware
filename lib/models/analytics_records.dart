@@ -1,5 +1,3 @@
-/// One warning the app tried to deliver during a session (database v16).
-/// Test alerts from Settings are never stored.
 class AlertRecord {
   const AlertRecord({
     this.id,
@@ -16,13 +14,11 @@ class AlertRecord {
   final int sessionId;
   final DateTime alertedAt;
 
-  /// 'fatigue' or 'distraction'.
   final String category;
   final String eventType;
   final bool urgent;
   final bool soundPlayed, vibrationPlayed;
 
-  /// At least one output actually played.
   bool get delivered => soundPlayed || vibrationPlayed;
 
   Map<String, Object?> toMap() => {

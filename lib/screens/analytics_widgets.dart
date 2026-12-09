@@ -3,7 +3,7 @@ part of '../app_shell.dart';
 // Chart helpers and Session Summary cards (charts, score breakdown,
 // model performance, recommendations).
 
-// ── Shared chart helpers ─────────────────────────────────────────────────────
+// Shared chart helpers
 String _eventLabel(String eventType) => switch (eventType) {
   'drowsy_eye' => 'Drowsy eyes',
   'yawn' => 'Yawning',
@@ -39,7 +39,6 @@ class _ChartCard extends StatelessWidget {
     this.childGap = 12,
   });
 
-  /// Space between the heading (or subtitle) and [child].
   final double childGap;
 
   final String title;
@@ -200,8 +199,7 @@ FlGridData _countGrid(double maxCount) => FlGridData(
       (_) => const FlLine(color: _Palette.gridLine, strokeWidth: 1),
 );
 
-// ── Session charts ───────────────────────────────────────────────────────────
-/// Stacked fatigue/distraction episodes per time window of one session.
+// Session charts
 class _EventFrequencyChart extends StatelessWidget {
   const _EventFrequencyChart({required this.frequency});
 
@@ -293,8 +291,6 @@ class _EventFrequencyChart extends StatelessWidget {
   }
 }
 
-/// One row per behaviour type: icon, full label (wraps, never cut off),
-/// count, and a full-width bar underneath.
 class _BehaviourBreakdown extends StatelessWidget {
   const _BehaviourBreakdown({required this.counts});
 
@@ -399,10 +395,7 @@ class _BehaviourBreakdown extends StatelessWidget {
   }
 }
 
-// ── Score breakdown ──────────────────────────────────────────────────────────
-/// How the Safety Score was reached: the score, a bar of where points went,
-/// one line per deduction and the per-minute strip. The full rules are in
-/// the help guide ("How is this score calculated?").
+// Score breakdown
 class _ScoreBreakdown extends StatelessWidget {
   const _ScoreBreakdown({
     required this.score,
@@ -412,7 +405,6 @@ class _ScoreBreakdown extends StatelessWidget {
 
   final SessionRiskScore score;
 
-  /// Saved episodes, to name the behaviours behind each minute's points.
   final List<DetectionEvent> events;
   final DateTime? startedAt;
 
@@ -615,7 +607,6 @@ class _ScoreBreakdown extends StatelessWidget {
   }
 }
 
-/// One deduction on a single line: colour dot, label, short value, points.
 class _DeductionRow extends StatelessWidget {
   const _DeductionRow({
     required this.label,
@@ -671,16 +662,11 @@ class _DeductionRow extends StatelessWidget {
   );
 }
 
-/// One bar per minute (height = minute score, colour = risk level). Tap a
-/// bar (or use the arrows) to see which behaviours cost that minute its
-/// points. Starts on the lowest-scoring minute. Minutes without valid
-/// observation are shown as an empty slot and cannot be selected.
 class _MinuteStrip extends StatefulWidget {
   const _MinuteStrip({required this.minutes, this.episodes = const {}});
 
   final List<MinuteScore> minutes;
 
-  /// Saved episodes by minute index, then event type.
   final Map<int, Map<String, int>> episodes;
 
   @override
@@ -694,7 +680,6 @@ class _MinuteStripState extends State<_MinuteStrip> {
       widget.minutes.where((m) => m.observedMs > 0).toList()
         ..sort((a, b) => a.minuteIndex.compareTo(b.minuteIndex));
 
-  /// Lowest score first; the earliest such minute on a tie.
   int? get _worst {
     MinuteScore? worst;
     for (final m in _scored) {
@@ -815,8 +800,6 @@ class _MinuteStripState extends State<_MinuteStrip> {
   }
 }
 
-/// What one minute lost its points to, one line each, from the minute's
-/// stored penalties plus the saved episodes behind them.
 class _MinuteDetail extends StatelessWidget {
   const _MinuteDetail({
     required this.minute,
@@ -828,7 +811,6 @@ class _MinuteDetail extends StatelessWidget {
 
   final MinuteScore minute;
 
-  /// Saved episodes that started in this minute, by event type.
   final Map<String, int> episodes;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
@@ -836,7 +818,6 @@ class _MinuteDetail extends StatelessWidget {
 
   static String _pct(double ratio) => '${(ratio * 100).round()}%';
 
-  /// "45% · Drowsy eyes ×2" for a ratio line.
   String _ratioDetail(double ratio, DetectionEventCategory category) => [
     _pct(ratio),
     for (final entry in episodes.entries)
@@ -1044,7 +1025,6 @@ class _NoPenaltyLine extends StatelessWidget {
 }
 
 //  Model performance
-/// Session model performance: a headroom headline and three stat tiles.
 class _SessionModelPerformance extends StatelessWidget {
   const _SessionModelPerformance({
     required this.summary,
@@ -1203,8 +1183,6 @@ class _PerfTile extends StatelessWidget {
   );
 }
 
-/// Model, quantisation and input size of a behaviour model. Models no
-/// longer bundled show their stored label only.
 class _ModelSpecRow extends StatelessWidget {
   const _ModelSpecRow({required this.modelId});
 

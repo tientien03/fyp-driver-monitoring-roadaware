@@ -36,12 +36,6 @@ part 'screens/history_page.dart';
 part 'screens/insights_widgets.dart';
 part 'screens/help_guide_page.dart';
 
-// App shell: owns every page and runs the monitoring session.
-// _AppShellState sections: Lifecycle · 1 Alerts & warning cards
-// · 2 Detection model · 3 Home & demo data · 4 Calibration
-// · 5 Start / stop monitoring · 6 Detections → events
-// · 7 Saving the session · 8 Navigation · 9 Build
-
 enum _AppPage {
   home,
   settings,
@@ -72,14 +66,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   final AlertPolicy _alertPolicy = AlertPolicy();
   final WarningEscalation _escalation = WarningEscalation();
 
-  /// On-screen warning card; cleared after WarningEscalation.displayFor.
   DriverWarning? _warning;
   Timer? _warningTimer;
 
-  /// Fatigue rest suggestion waiting for the warning card to close first.
   Timer? _restTimer;
 
-  /// The driver was lost and is being selected again automatically.
   bool _driverWasLost = false;
   AlertCapabilities? _alertCapabilities;
   DriverAlert? _lastAlert;
@@ -94,10 +85,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   String _homeModelStatus = 'Checking';
   String _homeStorageStatus = 'Checking';
 
-  /// Most recent saved session for the Home card; null when none.
   SessionTrendPoint? _homeLastSession;
 
-  /// Last 7 days vs the 7 before, and the top insight, for Home.
   OverviewStats? _homeWeek, _homePreviousWeek;
   AnalyticsInsight? _homeInsight;
   bool _cameraReady = false;
@@ -115,13 +104,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _fatigueEventCount = 0;
   int _distractionEventCount = 0;
 
-  /// Time-aware Safety Score for the running session (docs/06). Created
-  /// when the local session record starts.
   SessionScoreAccumulator? _scoreAccumulator;
 
   Future<void> _checkpointOperation = Future<void>.value();
 
-  /// Pauses detection while the image is too dark or too bright (docs/05).
   final LightingMonitor _lighting = LightingMonitor();
 
   // Driver target, passengers and model crop (docs/05, 24 Nov 2026).
@@ -131,27 +117,20 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   final PassengerCountEstimator _passengerCount = PassengerCountEstimator();
   static const _ownership = PredictionOwnership();
 
-  /// Stable visible-passenger count; null = unknown (not zero).
   int? _visiblePassengers;
 
-  /// Passenger / tracking context segments of the running session.
   ContextTimeline? _contextTimeline;
 
-  /// Working status (manual, or confirmed after the simulated Grab Driver
-  /// prompt). Kept across app switches and restarts.
   final WorkingStatusController _working = WorkingStatusController(
     SessionDatabase.instance,
   );
 
-  /// "Starting work?" when RoadAware opens, waiting for a safe screen (never
-  /// the monitoring screen, never while the app is hidden).
   bool _askOnOpen = false;
   bool _promptShowing = false;
   bool _promptScheduled = false;
   bool _appVisible = true;
   DateTime? _hiddenAt;
 
-  /// Working status fixed at the start of the running session.
   bool _sessionWorking = false;
   String? _sessionWorkingSource;
   int _sessionBlinkCount = 0;
@@ -164,22 +143,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   InferencePerformanceSummary? _benchmarkResult;
   String? _benchmarkError;
 
-  /// Latest speed test per model id during this app run (not saved).
   final Map<String, InferencePerformanceSummary> _benchmarkByModel = {};
   late final Future<void> _modelSelectionRestore;
   static const _modelSettingKey = 'behaviour_model';
 
-  /// Saved session reopened from history; null for the just-finished session.
   SessionRecord? _reviewedSession;
   final Set<String> _activeTemporalEvents = {};
 
-  /// Saved events whose episode has not ended yet, by event type.
   final Map<String, _OpenEvent> _openEvents = {};
   DateTime? _headPoseLogAt; // TEMP diagnostic
 
-  /// Last saved time per event type. The model and the head-pose rules can
-  /// both report the same nod/turn, so one type is saved at most once per
-  /// [duplicateEventWindow].
   final Map<String, DateTime> _lastEventAt = {};
   final List<
     ({
@@ -195,13 +168,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   bool _sessionSaved = false;
   late final LiveCalibrationController _calibrationController;
 
-  /// Keeps the session running while another app is in front or the screen
   BackgroundMonitoringController? _background;
 
-  /// Saves the in-progress session this often, so a session ended by
   static const _checkpointEvery = 15;
 
-  // ── Lifecycle ──────────────────────────────────────────────────────────────
+  // Lifecycle
   @override
   void initState() {
     super.initState();
@@ -369,7 +340,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }());
   }
 
-  /// Shows a warning card and dismisses it automatically after 5 s.
   void _showWarning(DriverWarning warning) {
     _warningTimer?.cancel();
     // With a navigation (or any other) app in front, the card cannot be
@@ -394,10 +364,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (mounted && _warning != null) setState(() => _warning = null);
   }
 
-  /// Rest prompt (a suggestion, not a warning): a calm card, and the first
-  /// time in a session one spoken sentence instead of a tone. If no offline
-  /// voice is available, or for later reminders, the gentle tone plays.
-  /// Respects the sound and vibration settings; not stored as a warning.
+  // Shows a rest suggestion or reminder if the session is still running.
   void _suggestRest(WarningLevel level, {required bool speak}) {
     if (!mounted || _page != _AppPage.monitoring || _sessionFinalizing) return;
     final card = DriverWarning(
@@ -426,8 +393,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _showWarning(card);
   }
 
-  //  2. Detection model & speed test
-  /// Applies the model the driver chose in Settings on a previous launch.
+  // Behaviour model selection & benchmarking
   Future<void> _restoreModelSelection() async {
     try {
       final saved = BehaviourModelOption.tryFromId(
@@ -442,7 +408,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
   }
 
-  /// Times the selected model on a synthetic grey frame (no facial data).
+  // Benchmarking the on-device model: runs a few inference cycles and measures
   Future<void> _runBenchmark() async {
     if (_benchmarkRunning || _modelSwitching) return;
     setState(() {
@@ -534,7 +500,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     unawaited(_refreshHomeHistory());
   }
 
-  /// Reads saved sessions for the Home card and local-storage status.
   Future<void> _refreshHomeHistory() async {
     try {
       final trends = SessionAnalytics.trends(
@@ -589,8 +554,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     return 'Ready for Monitoring';
   }
 
-  /// Settings: Demo version. Saved so it survives a restart. Turning it off
-  /// hides demo features but keeps any loaded demo sessions until removed.
   void _setDemoMode(bool value) {
     setState(() => DemoMode.enabled = value);
     unawaited(() async {
@@ -605,8 +568,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }());
   }
 
-  /// Settings: Face analysis (ML Kit). Off = model-only monitoring without
-  /// calibration. Applies from the next session; saved across restarts.
   void _setFaceAnalysis(bool value) {
     setState(() => FaceAnalysisSetting.enabled = value);
     unawaited(() async {
@@ -621,7 +582,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }());
   }
 
-  /// Demo version only: fills History with synthetic demo sessions.
   Future<String> _loadDemoData() async {
     final count = await seedDemoData(SessionDatabase.instance);
     await _refreshHomeHistory();
@@ -646,9 +606,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     switch (state) {
       case AppLifecycleState.resumed:
         _appVisible = true;
-        // "Opened" = back from the background (a permission dialog only
-        // makes the app inactive, so it does not count). The question shows
-        // on a safe screen only; Not Now keeps it quiet for 30 min.
         final opened = _hiddenAt != null;
         _hiddenAt = null;
         if (opened) {
@@ -664,8 +621,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
   }
 
-  /// RoadAware was opened (cold start, or back after a minute away): ask
-  /// "starting work?" if not working and not quiet after Not Now.
+  // Called when the app is opened or returns to the foreground.
   void _appOpened() {
     if (!mounted) return;
     if (!_askOnOpen && _working.askOnAppOpen()) _askOnOpen = true;
@@ -682,7 +638,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         _AppPage.helpGuide,
       }.contains(_page);
 
-  /// Shows a waiting prompt after this frame if the screen is safe.
   void _schedulePrompt() {
     if (!_askOnOpen && !_askStopWork) return;
     if (_promptShowing || _promptScheduled || !_promptSafe) return;
@@ -693,8 +648,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     });
   }
 
-  /// Set when a session ends while working; asked on the Session Summary
-  /// (or when the driver comes back, if it was ended from the notification).
   bool _askStopWork = false;
 
   Future<void> _showStopWorkPrompt() async {
@@ -747,8 +700,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
   }
 
-  /// Settings → Export my data: every saved session as CSV files in one
-  /// .zip, saved where the driver chooses. Nothing is sent anywhere.
+  // Exports all saved sessions as CSV files in a ZIP archive.
   Future<String> _exportData() async {
     final sessions = await SessionDatabase.instance.loadExportSessions();
     if (sessions.isEmpty) return 'No saved sessions to export yet.';
@@ -793,16 +745,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     });
   }
 
-  //  5. Start / stop monitoring
-  /// Starts right away: no "Starting work?" question here (27 Nov 2026).
-  /// The session keeps the current working status (Home toggle or the
-  /// app-open prompt).
+  // 5. Monitoring session
   Future<void> _startMonitoring() async {
     _demoTimer?.cancel();
-    // A start-of-monitoring question replaces a waiting app-open one.
     _askOnOpen = false;
-    // Fixed for the whole session. With face analysis off there is no
-    // calibration and no face rules: the model alone decides (docs/05).
+
     final faceAnalysis = FaceAnalysisSetting.enabled;
     final calibration = _calibrationController.state.result;
     if (faceAnalysis && calibration == null) return;
@@ -872,8 +819,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   void _onMonitoringCameraStatus(CameraPreviewStatus status) {
-    // The in-app preview pauses when the app leaves the foreground; the
-    // background camera then reports through [_setCameraReady] instead.
     if (_background?.inBackground ?? false) return;
     _setCameraReady(status == CameraPreviewStatus.ready);
   }
@@ -885,8 +830,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _cameraReady = ready;
     if (ready) {
       _beginLocalSessionRecord();
-      // The notification must start while the app is visible (Android rule
-      // for camera use in the background).
       final background = _background;
       if (background != null && !background.isActive) {
         unawaited(_startBackgroundMonitoring(background));
@@ -959,7 +902,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
   }
 
-  /// Bubble + notification text: elapsed time and episode counts.
+  // Updates the background monitoring status and bubble text.
   void _updateBackgroundStatus({String? alertLabel}) {
     final background = _background;
     if (background == null || !background.isActive) return;
@@ -999,10 +942,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (completed && snapshot.timing != null) {
       _inferenceTracker?.add(snapshot.timing!);
     }
-    // With face analysis on, only detections owned by the selected driver
-    // continue (passenger and uncertain ones are dropped). While the driver
-    // is not identified the frame is unavailable monitoring: nothing is
-    // recorded or scored, and it is never shown as awake.
     final driverUnavailable =
         _sessionFaceAnalysis && completed && !_driverTracking.available;
     if (_sessionFaceAnalysis && completed && !driverUnavailable) {
@@ -1062,9 +1001,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             .map((detection) => _canonicalClass(detection.className))
             .where(_modelClassConfirmed)
             .toSet();
-    // One valid inference; it counts once per category however many classes
-    // it shows. drowsy_eye, nodding and turning count only when the face
-    // measurements confirm them (filtered by _modelClassConfirmed).
     _scoreAccumulator?.addInference(
       snapshot.updatedAt ?? DateTime.now(),
       fatigue: classes.any(
@@ -1081,7 +1017,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _recordDetectionEpisodes(snapshot);
   }
 
-  /// Converts the face placement snapshots into temporal risk cues, then offers them to the event tracker.
   void _onMonitoringFaceSnapshot(FacePlacementSnapshot snapshot) {
     if (!mounted || _page != _AppPage.monitoring || _sessionFinalizing) return;
     final detectedAt = DateTime.now();
@@ -1210,8 +1145,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     );
   }
 
-  /// Records an episode whose start and end are already known (an ML Kit
-  /// nod: from leaving the forward pose to coming back).
   void _recordCompletedCue(String eventType, DateTime start, DateTime end) {
     if (_activeSessionId == null) {
       _pendingTemporalEvents.add((
@@ -1231,8 +1164,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _endEvent(eventType, _EventSource.face, end);
   }
 
-  /// Lost for 10 s: select the driver again automatically, with no tap and
-  /// no question (27 Nov 2026). The calibration is kept.
   void _noteDriverReturn() {
     switch (_driverTracking.status) {
       case DriverTrackingStatus.lost:
@@ -1262,10 +1193,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     ModelCropRegion.current = null;
   }
 
-  /// Re-select the driver (automatic after a loss): keeps the calibration,
-  /// forgets who the driver was and selects the nearest face in the driver
-  /// area again.
-  /// Temporal states restart so nothing carries over from another person.
   void _reselectDriver() {
     if (!_sessionFaceAnalysis) return;
     _driverTracker.reset();
@@ -1289,7 +1216,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     valid: _driverTracking.available && _cameraReady && !_lighting.paused,
   );
 
-  /// Keeps the context segments up to date (face analysis sessions only).
   void _updateContext(DateTime at) {
     final timeline = _contextTimeline;
     if (timeline == null || _sessionFinalizing) return;
@@ -1324,7 +1250,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (closed != null) _saveSegment(closed);
   }
 
-  /// Converts the model detections into episodes, then offers them to the
   void _recordDetectionEpisodes(BehaviourDetectionSnapshot snapshot) {
     final tracker = _eventTracker;
     if (tracker == null) return;
@@ -1367,8 +1292,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     setState(() {});
   }
 
-  /// Records one new episode, then offers it to the alert policy. The
-  /// event is saved even when the alert is suppressed by the cooldown.
   void _enqueueDetectionEvent(
     String eventType,
     DateTime detectedAt, {
@@ -1415,7 +1338,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _raiseAlert(eventType, detectedAt);
   }
 
-  /// Saves the duration of an open episode when the source that opened it reports its end.
   void _endEvent(String eventType, _EventSource source, DateTime endedAt) {
     final open = _openEvents[eventType];
     if (open == null || open.source != source) return;
@@ -1446,10 +1368,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
   }
 
-  /// Returns true if the model detection class is confirmed by the face
-  /// measurements (e.g., drowsy_eye only when the eyes are closed for 1.5 s).
-  /// With face analysis off nothing can confirm them, so every model class
-  /// counts as detected (driver's decision, 24 Nov 2026, option A).
   bool _modelClassConfirmed(String canonicalClass) {
     if (!_sessionFaceAnalysis) return true;
     final risk = _temporalRiskSnapshot;
@@ -1522,8 +1440,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
   }
 
-  /// Valid observed time / monitored time, 0–100. Unobserved time (bad
-  /// lighting, camera not ready, gaps) is not counted as covered.
+  // Returns the percentage of the session that has been scored, or 0 if no score is available.
   int _coveragePercent(SessionRiskScore? score) {
     if (score == null || _sessionSeconds <= 0) return 0;
     return (score.observedMs / (_sessionSeconds * 1000) * 100).round().clamp(
@@ -1532,7 +1449,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     );
   }
 
-  /// Saves the in-progress duration and score; replaced by the final save.
   Future<void> _checkpointSession() {
     final operation = _checkpointOperation.then((_) => _writeCheckpoint());
     _checkpointOperation = operation.catchError((_) {});
@@ -1566,8 +1482,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           workingSource: _sessionWorkingSource,
         ),
       );
-      // Minute rows so far, so a crash keeps the completed minutes. Only
-      // when a minute has completed, not at every 15 s checkpoint.
       if (score != null && !_sessionFinalizing && _sessionSeconds % 60 == 0) {
         await SessionDatabase.instance.saveScoreBreakdown(id, score);
       }
@@ -1679,7 +1593,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _returnHome();
   }
 
-  /// Page the Help & Safety Guide returns to (Settings or Session Summary).
   _AppPage _helpReturnPage = _AppPage.settings;
 
   void _openHelp() => setState(() {
@@ -1842,19 +1755,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       },
       _AppPage.history => HistoryPage(onOpenSession: _openSavedSession),
     };
-    // Home, History and Settings share a persistent bottom tab bar (NQ-001).
-    // Setup, calibration, monitoring, summary and trip pages stay full-screen.
+
     final tab = switch (_page) {
       _AppPage.home => AppTab.home,
       _AppPage.history => AppTab.history,
       _AppPage.settings => AppTab.settings,
       _ => null,
     };
-    // A waiting "starting work?" question appears once a safe screen shows
-    // (e.g. Home or the Session Summary after monitoring).
+
     _schedulePrompt();
     return PopScope(
-      // Android Back on History/Settings returns to the Home tab first.
       canPop: tab == null || tab == AppTab.home,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && tab != null) _returnHome();
@@ -1871,7 +1781,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 }
 
-/// Which detector opened an event; only that source may end it.
 enum _EventSource { model, face }
 
 class _OpenEvent {
@@ -1880,6 +1789,5 @@ class _OpenEvent {
   final _EventSource source;
   final DateTime startedAt;
 
-  /// Database id, set once the insert has run.
   int? rowId;
 }

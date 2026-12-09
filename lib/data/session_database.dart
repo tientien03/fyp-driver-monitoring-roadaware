@@ -10,10 +10,6 @@ import '../models/detection_event.dart';
 import '../models/session_record.dart';
 import 'csv_export.dart';
 
-// Local SQLite database (roadaware.db, v21). Everything stays on the phone.
-// 1 Open & upgrade · 2 Create tables · 3 Sessions · 4 Detection events
-// 5 Score breakdown · 6 Analytics (warnings, datasets)
-// 7 Model performance · 8 Settings · 9 Clear all
 class SessionDatabase implements WorkingStatusStore {
   SessionDatabase._() : _databaseName = 'roadaware.db';
 
@@ -119,8 +115,6 @@ class SessionDatabase implements WorkingStatusStore {
             'duration_ms',
             'INTEGER',
           );
-          // New 4-penalty safety score (19 Nov 2026). Breakdowns from the earlier formula are dropped (driver's decision); those sessions
-          // keep their saved score and show "breakdown not recorded".
           await db.execute('DROP TABLE IF EXISTS score_breakdown');
           await _createScoreBreakdownTable(db);
         }
@@ -367,7 +361,7 @@ class SessionDatabase implements WorkingStatusStore {
     ''');
   }
 
-  // ── 3. Sessions ────────────────────────────────────────────────────────────
+  // 3. Sessions
   Future<int> insertSession(SessionRecord session) async {
     final db = await database;
 
@@ -421,7 +415,6 @@ class SessionDatabase implements WorkingStatusStore {
     return db.insert('detection_events', event.toMap());
   }
 
-  /// Sets the duration of an event once its episode has ended.
   Future<void> updateEventDuration(int eventId, int durationMs) async {
     final db = await database;
     await db.update(
@@ -444,7 +437,6 @@ class SessionDatabase implements WorkingStatusStore {
     return rows.map(DetectionEvent.fromMap).toList();
   }
 
-  /// Event counts per session and event type, for cross-session analytics.
   Future<List<({int sessionId, String eventType, int count})>>
   getEventTypeCounts() async {
     final db = await database;
@@ -465,13 +457,11 @@ class SessionDatabase implements WorkingStatusStore {
         .toList();
   }
 
-  /// Saves a new context segment; returns its row id.
   Future<int> insertContextSegment(ContextSegment segment) async {
     final db = await database;
     return db.insert('context_segments', segment.toMap());
   }
 
-  /// Updates the end time and valid time of a saved segment.
   Future<void> updateContextSegment(ContextSegment segment) async {
     final id = segment.id;
     if (id == null) return;
@@ -485,7 +475,6 @@ class SessionDatabase implements WorkingStatusStore {
   }
 
   //  5. Score breakdown
-  /// Saves the session breakdown and its minute rows together.
   Future<void> saveScoreBreakdown(int sessionId, SessionRiskScore score) async {
     final db = await database;
     await _createScoreBreakdownTable(db);
@@ -529,7 +518,6 @@ class SessionDatabase implements WorkingStatusStore {
   }
 
   // 6. Analytics: warnings, datasets
-  /// A warning the app tried to deliver; duplicates are ignored.
   Future<void> insertAlert(AlertRecord alert) async {
     final db = await database;
     await db.insert(
@@ -545,7 +533,6 @@ class SessionDatabase implements WorkingStatusStore {
     return rows.map(AlertRecord.fromMap).toList();
   }
 
-  /// Every session with its events, minute rows and warnings, oldest first.
   Future<List<SessionDataset>> loadDatasets() async {
     final db = await database;
     await _createScoreBreakdownTable(db);
@@ -591,7 +578,6 @@ class SessionDatabase implements WorkingStatusStore {
     ];
   }
 
-  /// Every saved session with all its rows, oldest first, for CSV export.
   Future<List<ExportSession>> loadExportSessions() async {
     return [
       for (final d in await loadDatasets())

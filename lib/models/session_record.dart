@@ -4,25 +4,16 @@ class SessionRecord {
   final DateTime startedAt;
   final int durationMinutes;
 
-  /// Exact monitored time. Null for sessions saved before database v11,
-  /// which stored whole minutes only.
   final int? durationSeconds;
   final int coveragePercent;
   final String summary;
   final String? riskLevelAtEnd;
   final int? riskScoreAtEnd;
 
-  /// False when the session ran with face analysis (ML Kit) switched off:
-  /// model-only detection, no calibration (database v19). Older sessions
-  /// always used face analysis.
   final bool faceAnalysis;
 
-  /// Working status when the session started (database v21): true working,
-  /// false not working, null for older sessions (unknown).
   final bool? working;
 
-  /// How working was started: 'manual' or 'simulated_grab'. Null when not
-  /// working or unknown.
   final String? workingSource;
 
   const SessionRecord({
@@ -40,7 +31,6 @@ class SessionRecord {
     this.workingSource,
   });
 
-  /// Monitored seconds, falling back to whole minutes for older records.
   int get elapsedSeconds => durationSeconds ?? durationMinutes * 60;
 
   Map<String, Object?> toMap() {

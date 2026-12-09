@@ -10,7 +10,7 @@ import 'face_placement.dart';
 // Camera: permission, front camera feed and the preview controller.
 // 1 Camera service types · 2 Device camera · 3 Preview controller
 
-// ── 1. Camera service types & ownership ──────────────────────────────────────
+// 1. Camera service types & ownership
 
 enum CameraAccess { granted, denied, permanentlyDenied, restricted }
 
@@ -36,7 +36,6 @@ class CameraOwnership {
   static Future<void> get backgroundReleased =>
       _held?.future ?? Future<void>.value();
 
-  /// Marks the camera as held in the background; call the result to release.
   static VoidCallback holdForBackground() {
     final held = Completer<void>();
     _held = held;
@@ -47,7 +46,6 @@ class CameraOwnership {
   }
 }
 
-/// A camera preview with transient local face analysis. No retained frames.
 abstract interface class CameraFeed {
   ValueListenable<FacePlacementSnapshot> get placement;
   Widget buildPreview();
@@ -55,15 +53,10 @@ abstract interface class CameraFeed {
   Future<void> close();
 }
 
-/// Optional calibration-display capability exposed by the local camera feed.
 abstract interface class FaceCalibrationFeed {
   void setCalibrationDisplayState(FaceCalibrationDisplayState state);
 }
 
-/// TESTING ONLY: swaps the in-app camera to the back lens. The switch is a
-/// near-invisible icon on the camera preview, shown in debug builds only.
-/// Not saved; every app start uses the front camera. Background monitoring
-/// (BackgroundCameraChannel.kt) always uses the front camera.
 class CameraLensOverride {
   const CameraLensOverride._();
 
@@ -80,7 +73,7 @@ abstract interface class CameraService {
   });
 }
 
-// ── 2. Device camera (permission, feed, overlay painter) ─────────────────────
+// 2. Device camera (permission, feed, overlay painter)
 
 class DeviceCameraService implements CameraService {
   bool get _supported =>
@@ -314,9 +307,6 @@ class _DeviceCameraFeed
   }
 }
 
-/// Model box colours: driver (or no tracking) amber, passenger purple,
-/// uncertain grey. Only driver boxes are recorded; the others are shown so
-/// the driver can see what was left out.
 const driverBoxColor = Color(0xFFFFC66D);
 const passengerBoxColor = Color(0xFFB79CFF);
 const uncertainBoxColor = Color(0xFFB8C0BC);
@@ -396,7 +386,7 @@ class _BehaviourDetectionPainter extends CustomPainter {
       oldDelegate.snapshot != snapshot;
 }
 
-// ── 3. Preview controller (start / stop / suspend / flip) ────────────────────
+// 3. Preview controller (start / stop / suspend / flip)
 
 enum CameraPreviewStatus {
   idle,
@@ -539,7 +529,6 @@ class CameraPreviewController extends ChangeNotifier {
     return _wanted ? start(requestPermission: false) : Future.value();
   }
 
-  /// TESTING ONLY: switches between the front and back camera.
   Future<void> flipLens() {
     CameraLensOverride.useBackCamera = !CameraLensOverride.useBackCamera;
     return start(requestPermission: false);

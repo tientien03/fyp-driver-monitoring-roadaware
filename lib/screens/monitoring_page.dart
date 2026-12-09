@@ -2,10 +2,7 @@ part of '../app_shell.dart';
 
 // Monitoring page: live camera, risk cues, warning cards and banners.
 
-// ── Page ─────────────────────────────────────────────────────────────────────
-/// Live monitoring screen. Laid out to fit one portrait screen without
-/// scrolling: top bar, safety line, camera (fills the remaining height) with a
-/// risk badge, three cue tiles, last alert, and Stop.
+// Page
 class MonitoringPage extends StatefulWidget {
   const MonitoringPage({
     super.key,
@@ -46,31 +43,23 @@ class MonitoringPage extends StatefulWidget {
   final String localRecordStatus;
   final DriverAlert? lastAlert;
 
-  /// Current warning card (null when none); auto-dismissed by the shell.
   final DriverWarning? warning;
   final VoidCallback? onDismissWarning;
 
-  /// Set while detection is paused for poor lighting.
   final LightingIssue? lightingIssue;
 
-  /// False when face analysis (ML Kit) is off for this session: model only.
   final bool faceAnalysisOn;
   final bool alertSoundOn;
   final bool vibrationOn;
 
-  /// Selected-driver status (off when face analysis is off).
   final DriverTrackingStatus driverTracking;
 
-  /// Stable visible-passenger count; null = unknown.
   final int? visiblePassengers;
 
-  /// True while the model runs on the driver crop (adaptive ROI).
   final bool roiActive;
 
-  /// The driver was lost and is being selected again automatically.
   final bool driverSearchingAgain;
 
-  /// Working status at the start of this session.
   final bool working;
   final ValueChanged<CameraPreviewStatus> onCameraStatusChanged;
   final ValueChanged<BehaviourDetectionSnapshot> onBehaviourDetectionChanged;
@@ -82,15 +71,11 @@ class MonitoringPage extends StatefulWidget {
 }
 
 class _MonitoringPageState extends State<MonitoringPage> {
-  /// Below this height the fixed layout would not fit, so the page scrolls
-  /// with a fixed-height camera instead.
   static const _minFixedHeight = 560.0;
 
   final _cameraKey = GlobalKey();
   bool _showDetails = false;
 
-  /// Last completed model result. The model reports `processing` before every
-  /// frame; showing that would make the badge flicker.
   late BehaviourDetectionSnapshot _shown = widget.behaviourSnapshot;
 
   @override
@@ -279,9 +264,7 @@ class _MonitoringPageState extends State<MonitoringPage> {
   }
 }
 
-// ── Warning card (Level 1 / 2 / distraction / rest) ──────────────────────────
-/// Warning card: icon, level title, short message, Dismiss button and a
-/// bar that runs down over the 5 s before it closes by itself.
+// Warning card (Level 1 / 2 / distraction / rest)
 class _WarningCard extends StatelessWidget {
   const _WarningCard({super.key, required this.warning, this.onDismiss});
 
@@ -378,8 +361,7 @@ class _WarningCard extends StatelessWidget {
   }
 }
 
-// ── Top bar ──────────────────────────────────────────────────────────────────
-/// One dark bar: LIVE pill, session timer, alert outputs, details toggle.
+// Top bar
 class _MonitoringTopBar extends StatelessWidget {
   const _MonitoringTopBar({
     required this.elapsed,
@@ -469,7 +451,7 @@ class _MonitoringTopBar extends StatelessWidget {
   }
 }
 
-// ── Live cues (risk badge + tiles) ───────────────────────────────────────────
+// Live cues (risk badge + tiles)
 enum _CueTone { ok, caution, neutral }
 
 Color _toneColor(_CueTone tone) => switch (tone) {
@@ -478,14 +460,11 @@ Color _toneColor(_CueTone tone) => switch (tone) {
   _CueTone.neutral => _Palette.muted,
 };
 
-/// Short reading of the latest completed model result.
 class _ModelCue {
   const _ModelCue(this.badge, this.tile, this.tone);
 
-  /// Text on the camera badge, e.g. "Yawning".
   final String badge;
 
-  /// One word for the Model tile, e.g. "Yawn".
   final String tile;
   final _CueTone tone;
 
@@ -565,9 +544,6 @@ class _ModelCue {
         const _ModelCue('No risk cue', 'No cue', _CueTone.ok);
   }
 
-  /// `awake` is shown with the model's confidence (e.g. "Awake 87%") so the
-  /// driver can see how sure the model is. Display only: it is never stored,
-  /// scored or alerted on (docs/05).
   static _ModelCue? _awake(List<BehaviourDetection> detections) {
     final awake = detections.where((d) => _key(d.className) == 'awake');
     if (awake.isEmpty) return null;
@@ -579,7 +555,6 @@ class _ModelCue {
     return _ModelCue('Awake $percent%', 'Awake $percent%', _CueTone.ok);
   }
 
-  /// Fatigue and distraction classes: (badge text, tile word).
   static const _labels = {
     'yawn': ('Yawning', 'Yawn'),
     'nodding': ('Head nodding', 'Nodding'),
@@ -602,7 +577,6 @@ class _ModelCue {
       value.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
 }
 
-/// Badge drawn on the camera preview.
 class _RiskBadge extends StatelessWidget {
   const _RiskBadge({required this.cue});
 
@@ -657,7 +631,6 @@ class _RiskBadge extends StatelessWidget {
   }
 }
 
-/// Model, Eyes and Head as three compact tiles.
 class _CueTiles extends StatelessWidget {
   const _CueTiles({
     required this.cue,
@@ -802,8 +775,7 @@ class _CueTile extends StatelessWidget {
   }
 }
 
-// ── Details & metrics ────────────────────────────────────────────────────────
-/// Technical readout (model speed, EAR, raw classes). Hidden by default.
+// Details & metrics
 class _DetailsRow extends StatelessWidget {
   const _DetailsRow({
     required this.modelLabel,
@@ -915,8 +887,7 @@ class _MetricCard extends StatelessWidget {
   );
 }
 
-// ── Banners & alert status ───────────────────────────────────────────────────
-/// Slim one-line safety reminder.
+// Banners & alert status
 class _DrivingSafetyBanner extends StatelessWidget {
   const _DrivingSafetyBanner();
 
@@ -951,7 +922,6 @@ class _DrivingSafetyBanner extends StatelessWidget {
   );
 }
 
-/// Driver, calibration and visible-passenger status (face analysis on).
 class _DriverStatusStrip extends StatelessWidget {
   const _DriverStatusStrip({
     required this.tracking,
@@ -1022,8 +992,6 @@ class _DriverStatusStrip extends StatelessWidget {
   }
 }
 
-/// The selected driver has not been found for 10 s. Nothing is recorded
-/// while the app selects the driver again by itself (no tap, no question).
 class _DriverLostBanner extends StatelessWidget {
   const _DriverLostBanner();
 
@@ -1076,7 +1044,6 @@ class _DriverLostBanner extends StatelessWidget {
   );
 }
 
-/// End the session: a solid red button so it is easy to find.
 class _EndSessionButton extends StatelessWidget {
   const _EndSessionButton({required this.onPressed});
 
@@ -1103,7 +1070,6 @@ class _EndSessionButton extends StatelessWidget {
   );
 }
 
-/// Shown for the whole session when face analysis (ML Kit) is off.
 class _ModelOnlyBanner extends StatelessWidget {
   const _ModelOnlyBanner();
 
@@ -1142,7 +1108,6 @@ class _ModelOnlyBanner extends StatelessWidget {
   );
 }
 
-/// Shown while detection is paused because the image is unusable.
 class _LightingBanner extends StatelessWidget {
   const _LightingBanner({required this.issue});
 
@@ -1191,8 +1156,6 @@ class _LightingBanner extends StatelessWidget {
   );
 }
 
-/// Last alert: time, event and which channels delivered it. Shown only after
-/// an alert has fired; the alert outputs themselves are in the top bar.
 class _AlertStatusStrip extends StatelessWidget {
   const _AlertStatusStrip({required this.lastAlert});
 

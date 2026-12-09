@@ -75,10 +75,8 @@ class CalibrationBaseline {
   final double averageFaceScale;
   final int sampleCount;
 
-  /// Natural blinks (closure ≤ 1.2 s) counted during calibration.
   final int blinkCount;
 
-  /// [blinkCount] per minute of valid calibration time; null if no time.
   final double? blinksPerMinute;
 }
 
@@ -96,11 +94,8 @@ class AdaptiveThresholds {
     required this.headDeviationPersistence,
   }) : blinkThreshold = blinkThreshold ?? eyeClosureThreshold;
 
-  /// Drowsy-eye cutoff (EAR at or below it counts as closed).
   final double eyeClosureThreshold;
 
-  /// Blink cutoff, kept separate so loosening the drowsy-eye cutoff
-  /// (27 Nov 2026) does not change the blink count or its score penalty.
   final double blinkThreshold;
   final double yawLeftThreshold;
   final double yawRightThreshold;
@@ -205,7 +200,6 @@ class CalibrationState {
   final String? qualityWarning;
   final int sampleCount;
 
-  /// Natural blinks counted so far in this calibration.
   final int blinkCount;
   final FaceFeatures? liveFeatures;
   final CalibrationResult? result;
@@ -395,12 +389,8 @@ class LiveCalibrationController extends ChangeNotifier {
   Timer? _demoTimer;
   bool _demo = false;
 
-  /// True while the demo calibration runs or after it produced the result.
   bool get isDemo => _demo;
 
-  /// Demo version only: fills the progress over [duration] and completes
-  /// with [demoBaseline]. No face measurements are taken; live snapshots are
-  /// ignored until [start] is called again.
   void startDemo({Duration duration = const Duration(seconds: 3)}) {
     start();
     _demo = true;
@@ -442,8 +432,6 @@ class LiveCalibrationController extends ChangeNotifier {
     });
   }
 
-  /// A typical forward-looking driver, used only by [startDemo]. It is not
-  /// measured from anyone (sampleCount 0).
   static const demoBaseline = CalibrationBaseline(
     averageEar: 0.28,
     minEar: 0.24,

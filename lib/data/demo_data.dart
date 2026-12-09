@@ -1,16 +1,3 @@
-// Demo data set 2 (20 Nov 2026) for the Demo version and the FYP report.
-//
-// Synthetic only: no camera frames, faces or real drives. Every session is
-// simulated second by second and pushed through the app's own code:
-// SessionScoreAccumulator (score + minutes) and AlertPolicy (which warnings
-// fire, 5 s cooldown, fatigue first).
-// Sessions are titled [demoSessionTitle] so they can be removed without
-// touching real sessions. [demoDataCsv] exports the same data as CSV.
-// 24 Nov 2026: sessions also carry a working status (ride-hailing work or
-// not), passenger-context segments (none / visible passengers / unknown,
-// with short stretches where the driver is not identified) and each event's
-// passenger context, so the Patterns cards have data.
-
 import 'dart:math' as math;
 
 import '../features/alerts.dart';
@@ -24,11 +11,9 @@ import '../models/session_record.dart';
 import 'csv_export.dart';
 import 'session_database.dart';
 
-// ── 1. Profiles & plan ───────────────────────────────────────────────────────
+// 1. Profiles & plan
 const demoSessionTitle = 'Demo session';
 
-/// A complete demo session, ready to be written to the database. Session ids
-/// inside [events] and [alerts] are filled in on insert.
 class DemoSession {
   const DemoSession({
     required this.label,
@@ -47,15 +32,11 @@ class DemoSession {
   final List<DetectionEvent> events;
   final List<AlertRecord> alerts;
 
-  /// Passenger / driver-tracking segments (session id filled on insert).
   final List<ContextSegment> contexts;
   final SessionRiskScore score;
   final InferencePerformanceSummary performance;
 }
 
-/// Driving profile: background share of drowsy / distracted frames, how
-/// much fatigue grows per hour of monitoring, episode rates per hour and the
-/// share of seconds lost to poor lighting.
 class _Profile {
   const _Profile({
     required this.label,
@@ -157,8 +138,6 @@ const _profiles = {
   ),
 };
 
-/// (days ago, hour, minutes, profile). Spread over four weeks, all times of
-/// day and weekdays, so the heatmap and periods have data.
 const List<(int, int, int, String)> _plan = [
   (27, 8, 22, 'commute'),
   (27, 18, 25, 'commute'),
@@ -198,7 +177,6 @@ const Map<String, ({int min, int max})> _durations = {
   'hair_and_makeup': (min: 8, max: 15),
 };
 
-/// Latency profile of each bundled model (ms), loosely based on device runs.
 const Map<String, ({double mean, double encode})> _latency = {
   'yolo26n_w8a32_416': (mean: 38, encode: 6),
   'yolo26n_w8a32_512': (mean: 52, encode: 7),
@@ -209,9 +187,7 @@ const Map<String, ({double mean, double encode})> _latency = {
 
 typedef _Episode = ({String type, int at, int seconds});
 
-// ── 2. Simulate sessions ─────────────────────────────────────────────────────
-/// Builds the demo sessions, oldest first. [seed] makes the output
-/// repeatable; [now] fixes the dates (defaults to the current time).
+// 2. Simulate sessions
 List<DemoSession> buildDemoSessions({DateTime? now, int seed = 2026}) {
   final random = math.Random(seed);
   final today = now ?? DateTime.now();
@@ -406,9 +382,6 @@ List<DemoSession> buildDemoSessions({DateTime? now, int seed = 2026}) {
   return sessions;
 }
 
-/// Visible passengers over the session as (from second, count). Working
-/// drives alternate trips with 1–2 passengers and empty stretches between
-/// pick-ups; personal drives mostly have nobody visible.
 List<(int, int)> _passengerPlan(int total, bool working, math.Random random) {
   final plan = <(int, int)>[];
   var s = 0;
@@ -434,8 +407,6 @@ int? _passengerCountAt(List<(int, int)> plan, int second) {
   return count;
 }
 
-/// Episodes drawn per second at each type's rate. Fatigue types become more
-/// frequent the longer the session runs. Same-type episodes never overlap.
 List<_Episode> _episodes(_Profile p, int total, math.Random random) {
   final out = <_Episode>[];
   final busyUntil = <String, int>{};
@@ -458,9 +429,7 @@ List<_Episode> _episodes(_Profile p, int total, math.Random random) {
   return out..sort((a, b) => a.at.compareTo(b.at));
 }
 
-// ── 3. Save to / remove from the database ────────────────────────────────────
-/// Writes the demo sessions. Existing demo sessions are replaced first;
-/// real sessions are left alone. Returns the number of sessions written.
+// 3. Save to / remove from the database
 Future<int> seedDemoData(SessionDatabase db, {DateTime? now}) async {
   await removeDemoData(db);
   final sessions = buildDemoSessions(now: now);
@@ -507,8 +476,6 @@ Future<int> seedDemoData(SessionDatabase db, {DateTime? now}) async {
   return sessions.length;
 }
 
-/// Deletes demo sessions only. Their events, minutes, warnings and model
-/// statistics go with them (ON DELETE CASCADE).
 Future<int> removeDemoData(SessionDatabase db) async {
   var removed = 0;
   for (final session in await db.getSessions()) {
@@ -519,8 +486,7 @@ Future<int> removeDemoData(SessionDatabase db) async {
   return removed;
 }
 
-// ── 4. CSV export (same columns as the SQLite tables; session_id = 1..n) ─────
-/// One CSV per table, keyed by file name.
+// 4. CSV export (same columns as the SQLite tables; session_id = 1..n)
 Map<String, String> demoDataCsv(List<DemoSession> sessions) => sessionsCsv([
   for (final (i, s) in sessions.indexed)
     ExportSession(

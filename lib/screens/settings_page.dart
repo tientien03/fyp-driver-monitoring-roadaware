@@ -3,7 +3,7 @@ part of '../app_shell.dart';
 // Settings: alerts, detection model, speed test, AI tips, help, data export,
 // demo version.
 
-// ── Page ─────────────────────────────────────────────────────────────────────
+// Page
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
     super.key,
@@ -37,49 +37,35 @@ class SettingsPage extends StatefulWidget {
   final bool alertSound, vibration;
   final ValueChanged<bool> onAlertSoundChanged, onVibrationChanged;
 
-  /// Behaviour model used for the next monitoring session.
   final BehaviourModelOption selectedModel;
   final String modelStatus;
   final bool modelSwitching;
   final ValueChanged<BehaviourModelOption> onModelChanged;
 
-  /// Optional: Settings is a bottom tab, so the shell passes no back action.
   final VoidCallback? onBack;
 
-  /// Opens the Help & Safety Guide.
   final VoidCallback? onOpenHelp;
 
-  /// Runtime actually in use, e.g. "LiteRT · CPU".
   final String runtimeDetail;
   final bool benchmarkRunning;
   final InferencePerformanceSummary? benchmarkResult;
   final String? benchmarkError;
 
-  /// Latest speed test of each model tested during this app run.
   final Map<String, InferencePerformanceSummary> benchmarkByModel;
   final VoidCallback? onRunBenchmark;
 
-  /// Null until the device has been checked.
   final AlertCapabilities? alertCapabilities;
   final String? testAlertResult;
   final VoidCallback? onTestAlert;
 
-  /// Demo version switch; the section is hidden when [onDemoModeChanged]
-  /// is null.
   final bool demoMode;
   final ValueChanged<bool>? onDemoModeChanged;
 
-  /// Face analysis (ML Kit) for the next session; hidden when the callback
-  /// is null. Off = model only, no calibration.
   final bool faceAnalysis;
   final ValueChanged<bool>? onFaceAnalysisChanged;
 
-  /// Demo version only: add or remove synthetic demo sessions. Each returns
-  /// a status message to show.
   final Future<String> Function()? onLoadDemoData, onRemoveDemoData;
 
-  /// Saves all sessions as CSV files where the driver chooses; returns a
-  /// status message. The section is hidden when null.
   final Future<String> Function()? onExportData;
 
   @override
@@ -286,10 +272,6 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 }
 
-/// Working-status question ("Starting work?" / "Stopped working?"), in the
-/// app's card style: icon badge, centred title and message, a small note
-/// chip saying why it was asked, and two full-width buttons. Pops true for
-/// [yesLabel], false for [noLabel].
 class _RideHailingPrompt extends StatelessWidget {
   const _RideHailingPrompt({
     required this.note,
@@ -438,9 +420,7 @@ class _RideHailingPrompt extends StatelessWidget {
   }
 }
 
-// ── Building blocks (section, summary, toggle) ───────────────────────────────
-/// Section heading with a short coloured accent bar (icons live on the
-/// cards, not here, to avoid showing the same icon twice).
+// Building blocks (section, summary, toggle)
 class _SettingsSection extends StatelessWidget {
   const _SettingsSection({required this.title, required this.color});
 
@@ -467,8 +447,6 @@ class _SettingsSection extends StatelessWidget {
   );
 }
 
-/// Dark "Your setup" card: an even 2×2 grid of name + status, with a
-/// status dot (no icons; the cards below carry them).
 class _SettingsSummary extends StatelessWidget {
   const _SettingsSummary({
     required this.soundOn,
@@ -597,7 +575,6 @@ class _SummaryCell extends StatelessWidget {
   );
 }
 
-/// Large tap-anywhere toggle; turns green when on.
 class _ToggleTile extends StatelessWidget {
   const _ToggleTile({
     required this.icon,
@@ -670,9 +647,7 @@ class _ToggleTile extends StatelessWidget {
   );
 }
 
-// ── Detection model card ─────────────────────────────────────────────────────
-/// Detection model: a model dropdown, its spec and load status, then the
-/// speed test.
+// Detection model card
 class _DetectionModelCard extends StatelessWidget {
   const _DetectionModelCard({
     required this.selected,
@@ -782,7 +757,6 @@ Color _quantColor(String quantisation) => switch (quantisation) {
   _ => _Palette.primary,
 };
 
-/// Small coloured precision badge, e.g. "W8A32".
 class _QuantBadge extends StatelessWidget {
   const _QuantBadge(this.quantisation, {this.dark = false});
 
@@ -813,7 +787,6 @@ class _QuantBadge extends StatelessWidget {
   }
 }
 
-/// Model picker: precision badge, input size and file size per model.
 class _ModelDropdown extends StatelessWidget {
   const _ModelDropdown({
     required this.selected,
@@ -908,9 +881,7 @@ class _ModelDropdown extends StatelessWidget {
   );
 }
 
-// ── Speed test (gauge + model race) ──────────────────────────────────────────
-/// Dark speed-test panel: an FPS gauge, three timings and a comparison of
-/// every model tested during this app run.
+// Speed test (gauge + model race)
 class _SpeedTestPanel extends StatelessWidget {
   const _SpeedTestPanel({
     required this.selected,
@@ -1081,7 +1052,6 @@ class _DarkStat extends StatelessWidget {
   );
 }
 
-/// Semicircle gauge of model FPS (0–[maxFps]); sweeps while a test runs.
 class _SpeedGauge extends StatefulWidget {
   const _SpeedGauge({required this.fps, required this.running});
 
@@ -1196,7 +1166,6 @@ class _SpeedGaugeState extends State<_SpeedGauge>
 class _GaugePainter extends CustomPainter {
   const _GaugePainter({required this.value, required this.running});
 
-  /// 0–1 along the arc.
   final double value;
   final bool running;
 
@@ -1266,7 +1235,6 @@ class _GaugePainter extends CustomPainter {
       old.value != value || old.running != running;
 }
 
-/// Bars for every model tested this app run, fastest first.
 class _ModelRace extends StatelessWidget {
   const _ModelRace({required this.byModel, required this.selectedId});
 
@@ -1399,8 +1367,7 @@ class _RaceRow extends StatelessWidget {
   }
 }
 
-// ── On-device AI tips ────────────────────────────────────────────────────────
-/// Download / remove the on-device model used for AI driving tips.
+// On-device AI tips
 class _OnDeviceAiPanel extends StatefulWidget {
   const _OnDeviceAiPanel();
 
@@ -1591,8 +1558,7 @@ class _OnDeviceAiPanelState extends State<_OnDeviceAiPanel> {
   );
 }
 
-// ── Demo data ────────────────────────────────────────────────────────────────
-/// Emulator-only panel that adds or removes synthetic demo sessions.
+// Demo data
 class _DemoDataPanel extends StatefulWidget {
   const _DemoDataPanel({required this.onLoad, required this.onRemove});
 
@@ -1670,8 +1636,7 @@ class _DemoDataPanelState extends State<_DemoDataPanel> {
   );
 }
 
-/// Settings entry for the offline Help & Safety Guide.
-// ── Export my data ──────────────────────────────────────────────────────────
+// Export my data
 class _ExportDataPanel extends StatefulWidget {
   const _ExportDataPanel({required this.onExport});
 
@@ -1738,7 +1703,7 @@ class _ExportDataPanelState extends State<_ExportDataPanel> {
   );
 }
 
-// ── Help guide tile ──────────────────────────────────────────────────────────
+// Help guide tile
 class _HelpGuideTile extends StatelessWidget {
   const _HelpGuideTile({required this.onTap});
 

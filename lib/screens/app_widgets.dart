@@ -2,7 +2,7 @@ part of '../app_shell.dart';
 
 // Shared UI pieces used by every page.
 
-// ── Theme tokens ─────────────────────────────────────────────────────────────
+// Theme tokens
 class _Palette {
   static const bg = Color(0xFFF2F4F3),
       ink = Color(0xFF1E2A24),
@@ -40,7 +40,7 @@ class _Styles {
   );
 }
 
-// ── Page layout ──────────────────────────────────────────────────────────────
+// Page layout
 class _PageSurface extends StatelessWidget {
   const _PageSurface({required this.child});
   final Widget child;
@@ -49,9 +49,6 @@ class _PageSurface extends StatelessWidget {
       ColoredBox(color: _Palette.bg, child: SafeArea(child: child));
 }
 
-/// Lays [children] out to fill one screen: [Spacer]/[Expanded] children
-/// stretch to the available height, and the page scrolls only when the
-/// content is taller than the screen (small phones, large fonts).
 class _FitScreen extends StatelessWidget {
   const _FitScreen({required this.children, this.padding = EdgeInsets.zero});
 
@@ -136,7 +133,7 @@ class _SectionHeading extends StatelessWidget {
   );
 }
 
-// ── Buttons, pills & tiles ───────────────────────────────────────────────────
+// Buttons, pills & tiles
 class _PrimaryButton extends StatelessWidget {
   const _PrimaryButton({
     required this.label,
@@ -228,7 +225,6 @@ class _StatusPill extends StatelessWidget {
   final Color color;
   final bool pale, dark;
 
-  /// Smaller text and padding, for dense lists such as History rows.
   final bool compact;
   @override
   Widget build(BuildContext context) => Container(
@@ -307,11 +303,9 @@ class _PrivacyStrip extends StatelessWidget {
   );
 }
 
-/// Setup → Calibrate → Monitor progress for the start-of-session flow.
 class _StepIndicator extends StatelessWidget {
   const _StepIndicator({required this.current});
 
-  /// 0 = Setup, 1 = Calibrate, 2 = Monitor.
   final int current;
 
   static const _labels = ['Setup', 'Calibrate', 'Monitor'];
@@ -370,12 +364,9 @@ class _StepIndicator extends StatelessWidget {
   );
 }
 
-// ── Bottom tab bar ───────────────────────────────────────────────────────────
-/// The three top-level destinations that share the bottom tab bar.
+// Bottom tab bar
 enum AppTab { home, history, settings }
 
-/// Floating bottom tab bar shown on Home, History and Settings only.
-/// Session, calibration and trip pages stay full-screen without it.
 class AppTabBar extends StatelessWidget {
   const AppTabBar({
     super.key,
@@ -485,7 +476,7 @@ class _AppTabButton extends StatelessWidget {
   }
 }
 
-// ── Camera drawings ──────────────────────────────────────────────────────────
+// Camera drawings
 class _CameraPainter extends CustomPainter {
   const _CameraPainter({required this.faceMesh});
   final bool faceMesh;

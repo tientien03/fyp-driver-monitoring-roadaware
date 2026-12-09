@@ -7,7 +7,6 @@ import 'face_placement.dart';
 
 //  1. Safety Score (ScoringConfig, minutes, session)
 
-/// One penalty step: a value strictly above [above] costs [points].
 class ScoreTier {
   const ScoreTier(this.above, this.points);
 
@@ -57,7 +56,6 @@ class ScoringConfig {
   }
 }
 
-/// Measurements and penalties for one scoring window (one minute).
 class MinuteScore {
   const MinuteScore({
     required this.minuteIndex,
@@ -82,10 +80,8 @@ class MinuteScore {
     this.drowsyPenalty = 0,
   });
 
-  /// 0 for the first minute of the session.
   final int minuteIndex;
 
-  /// Valid observed time in this window; the weight of [score].
   final int observedMs;
   final int validInferences;
   final int fatigueInferences;
@@ -93,14 +89,11 @@ class MinuteScore {
   final int blinkCount;
   final int yawnCount;
 
-  /// Confirmed episodes that started in this window, by category.
   final int fatigueEvents;
   final int distractionEvents;
 
-  /// Episodes with a behaviour weight (texting, turning, talking).
   final int behaviorEpisodes;
 
-  /// Episode time inside this window, by category (estimates).
   final int fatigueDurationMs;
   final int distractionDurationMs;
   final int fatiguePenalty;
@@ -109,12 +102,9 @@ class MinuteScore {
   final int yawnPenalty;
   final int behaviorPenalty;
 
-  /// Fatigue warnings raised in this window, and the "classified as
-  /// drowsy" penalty they caused (charged once per window).
   final int drowsyWarnings;
   final int drowsyPenalty;
 
-  /// 0–100 for this window.
   final int score;
 
   double get fatigueRatio =>
@@ -122,7 +112,6 @@ class MinuteScore {
   double get distractionRatio =>
       validInferences == 0 ? 0 : distractionInferences / validInferences;
 
-  /// Blinks per observed minute.
   double get blinkRate =>
       observedMs <= 0 ? 0 : blinkCount / (observedMs / 60000);
 
@@ -175,8 +164,6 @@ class MinuteScore {
   );
 }
 
-/// Whole-session result: the time-weighted average of the minute scores,
-/// plus session totals for display.
 class SessionRiskScore {
   const SessionRiskScore({
     required this.score,
@@ -201,15 +188,11 @@ class SessionRiskScore {
     this.minutes = const [],
   });
 
-  /// Safety Score 0–100; higher means lower risk.
   final int score;
 
-  /// Valid observed time across all scored minutes.
   final int observedMs;
   final int validInferences;
 
-  /// Session-wide shares of valid inferences (for display; the score uses
-  /// the per-minute ratios).
   final double fatigueRatio;
   final double distractionRatio;
   final int blinkCount;
@@ -220,7 +203,6 @@ class SessionRiskScore {
   final int fatigueDurationMs;
   final int distractionDurationMs;
 
-  /// Time-weighted average penalty of each component across the minutes.
   final double fatiguePenalty;
   final double distractionPenalty;
   final double blinkPenalty;
@@ -228,15 +210,12 @@ class SessionRiskScore {
   final double behaviorPenalty;
   final double drowsyPenalty;
 
-  /// Minutes in which a fatigue warning was raised (charged as drowsy).
   final int drowsyMinutes;
 
-  /// Per-minute detail, oldest first. Empty when read without minutes.
   final List<MinuteScore> minutes;
 
   double get observedMinutes => observedMs / 60000;
 
-  /// Blinks per observed minute.
   double get blinkRate =>
       observedMs <= 0 ? 0 : blinkCount / (observedMs / 60000);
 
@@ -248,7 +227,6 @@ class SessionRiskScore {
       behaviorPenalty +
       drowsyPenalty;
 
-  /// Row for the local `score_breakdown` table.
   Map<String, Object?> toMap(int sessionId) => {
     'session_id': sessionId,
     'score': score,
@@ -357,7 +335,6 @@ class SessionScoreAccumulator {
 
   void addDrowsyWarning(DateTime at) => _at(at).drowsyWarnings++;
 
-  /// A confirmed, de-duplicated episode, at its start time.
   void addEpisode(String eventType, DateTime at) {
     final m = _at(at);
     switch (tryCategoryForEventType(eventType)) {
@@ -379,7 +356,6 @@ class SessionScoreAccumulator {
 
   final Map<String, int> _behaviorCounts = {};
 
-  /// Spreads an ended episode's duration over the minutes it covered.
   void addEpisodeDuration(String eventType, DateTime at, int durationMs) {
     final category = tryCategoryForEventType(eventType);
     if (category == null || durationMs <= 0) return;
@@ -401,7 +377,6 @@ class SessionScoreAccumulator {
     }
   }
 
-  /// Null until at least one minute has valid observed time.
   SessionRiskScore? result() {
     final minutes = <MinuteScore>[];
     for (final index in _minutes.keys.toList()..sort()) {
@@ -465,15 +440,11 @@ class SessionScoreAccumulator {
 class SessionRiskScorer {
   const SessionRiskScorer._();
 
-  /// Scoring window of [at]: 0 for the first minute after [startedAt].
   static int minuteIndexOf(DateTime startedAt, DateTime at, Duration window) {
     final ms = at.difference(startedAt).inMilliseconds;
     return ms <= 0 ? 0 : ms ~/ window.inMilliseconds;
   }
 
-  /// Saved episodes grouped by the minute they started in (the minute that
-  /// was charged for them), then by event type. Used to explain each
-  /// minute's deductions; the stored minute penalties stay authoritative.
   static Map<int, Map<String, int>> episodesByMinute(
     DateTime startedAt,
     Iterable<(String eventType, DateTime at)> episodes, {
@@ -543,7 +514,6 @@ class SessionRiskScoreMapping {
     DriverRiskLevel.high => 'High',
   };
 
-  /// Safety score (higher = safer) to risk level.
   static String levelForSafetyScore(int? score) {
     if (score == null) return 'Unknown';
     if (score < 0 || score > 100) {
@@ -641,8 +611,6 @@ class TemporalRiskSnapshot {
     this.pitchDeviation,
   });
 
-  /// [turnAngleRecent] and [nodAngleRecent] survive a lost face, because a
-  /// big head turn can push the face out of ML Kit's view.
   const TemporalRiskSnapshot.unavailable({
     this.turnAngleRecent = false,
     this.nodAngleRecent = false,
@@ -710,8 +678,6 @@ class TemporalRiskSnapshot {
 
 enum _NodPhase { unknown, neutral, descending, down, posture }
 
-/// Applies the driver's supplied 20-consecutive-frame policy to live face
-/// features. The trained behavior detector remains a separate model output.
 class TemporalRiskRules {
   TemporalRiskRules({
     required this.calibration,
@@ -772,25 +738,20 @@ class TemporalRiskRules {
   final double earlyNodThresholdDegrees;
   final double nodThresholdDegrees;
 
-  /// How long the head must stay turned before "looking away" counts.
   final Duration headDeviationPersistence;
 
   final Duration nodPersistence;
   final double headPoseSmoothingAlpha;
 
-  /// How recently the head angle must have crossed its threshold for a model
-  /// `nodding` / `turning` result to count (driver decision, 18 Nov 2026).
   final Duration headPoseConfirmWindow;
   final Duration minimumEyeClosureDuration;
   final Duration earOnlyEyeClosureDuration;
 
-  /// Nod movement thresholds (see [defaultNodDownDegrees]).
   final double nodDownDegrees;
   final double nodNeutralDegrees;
   final Duration nodMaxDescent;
   final Duration nodMaxDown;
 
-  /// A longer gap in face readings inside a nod cancels it.
   final Duration nodMaxGap;
   _NodPhase _nodPhase = _NodPhase.unknown;
   DateTime? _nodLeftNeutralAt;
@@ -1067,9 +1028,6 @@ class TemporalRiskRules {
     return _snapshot;
   }
 
-  /// Nod movement state machine on the raw downward pitch deviation [down]
-  /// (degrees below the calibrated forward pose). Returns the nod when the
-  /// head comes back up.
   ({DateTime start, DateTime end})? _updateNod(
     DateTime at,
     double down,

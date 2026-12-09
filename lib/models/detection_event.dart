@@ -6,13 +6,8 @@ class DetectionEvent {
   final double confidence;
   final String reviewStatus;
 
-  /// End − start of the episode in milliseconds. Null while the episode is
-  /// still running, or for events saved before database v14. Model-only
-  /// episodes are accurate to about one second (one inference per second).
   final int? durationMs;
 
-  /// Visible-passenger context when the event started: 'none', 'present' or
-  /// 'unknown' (database v20). Null for older events and model-only sessions.
   final String? passengerContext;
 
   const DetectionEvent({

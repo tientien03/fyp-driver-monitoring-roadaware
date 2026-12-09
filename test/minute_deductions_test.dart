@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final start = DateTime(2026, 11, 26, 9);
 
-  /// One clean minute of model checks (one per second) from [from].
   void observe(SessionScoreAccumulator scorer, int fromSecond, int seconds) {
     for (var s = fromSecond; s < fromSecond + seconds; s++) {
       scorer.addInference(

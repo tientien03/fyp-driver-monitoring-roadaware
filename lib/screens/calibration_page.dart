@@ -2,14 +2,10 @@ part of '../app_shell.dart';
 
 // Calibration screens: 1 live calibration · 2 calibration complete.
 
-/// Seconds of valid input calibration needs (CalibrationConfig default).
 final int _calibrationSeconds =
     const CalibrationConfig().targetDuration.inSeconds;
 
-// ── 1. Calibration page (step 2 of 3) ────────────────────────────────────────
-/// Calibration learns the normal driving posture (looking ahead), so it can
-/// run while driving; the driver should watch the road, not the screen.
-/// Monitoring then starts on its own after the countdown.
+// 1. Calibration page (step 2 of 3)
 class _DriveHint extends StatelessWidget {
   const _DriveHint();
 
@@ -43,8 +39,6 @@ class _DriveHint extends StatelessWidget {
   );
 }
 
-/// Driver Calibration (step 2 of 3). The camera fills the screen with a
-/// progress ring on it; quality tiles sit underneath.
 class CalibrationPage extends StatelessWidget {
   const CalibrationPage({
     super.key,
@@ -208,7 +202,6 @@ class CalibrationPage extends StatelessWidget {
   }
 }
 
-/// Circular progress with a widget in the middle.
 class _ProgressRing extends StatelessWidget {
   const _ProgressRing({
     required this.progress,
@@ -221,7 +214,6 @@ class _ProgressRing extends StatelessWidget {
   final double size;
   final Widget center;
 
-  /// Drawn over the camera: dark translucent disc behind the ring.
   final bool dark;
 
   @override
@@ -259,7 +251,6 @@ class _ProgressRing extends StatelessWidget {
   );
 }
 
-/// Face / Eyes / Head pose / Lighting as a 2×2 grid of ✓ / ○ tiles.
 class _QualityGrid extends StatelessWidget {
   const _QualityGrid({
     required this.ready,
@@ -352,7 +343,6 @@ class _QualityChip extends StatelessWidget {
   );
 }
 
-/// Live count of natural blinks during calibration.
 class _BlinkCounter extends StatelessWidget {
   const _BlinkCounter({required this.count});
 
@@ -394,10 +384,7 @@ class _BlinkCounter extends StatelessWidget {
   );
 }
 
-// ── 2. Calibration complete page ─────────────────────────────────────────────
-/// Shown when calibration finishes. Monitoring starts on its own after a
-/// visible 5-second countdown (driver decision, 18 Nov 2026); the driver can
-/// start at once or stay on this page.
+// 2. Calibration complete page
 class CalibrationCompletePage extends StatefulWidget {
   const CalibrationCompletePage({
     super.key,
@@ -568,7 +555,6 @@ class _CalibrationCompletePageState extends State<CalibrationCompletePage> {
   }
 }
 
-/// Baseline tiles in rows of two.
 class _BaselineGrid extends StatelessWidget {
   const _BaselineGrid({required this.tiles});
 

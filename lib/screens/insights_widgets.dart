@@ -2,7 +2,7 @@ part of '../app_shell.dart';
 
 // History & Trends analytics cards, grouped by tab.
 
-// ── Shared helpers ───────────────────────────────────────────────────────────
+// Shared helpers
 
 const _analytics = BehaviourAnalytics();
 
@@ -77,7 +77,6 @@ class _StatLine extends StatelessWidget {
   );
 }
 
-/// Pills sharing one line equally (labels shrink to fit).
 class _PillRow<T> extends StatelessWidget {
   const _PillRow({
     required this.options,
@@ -92,7 +91,6 @@ class _PillRow<T> extends StatelessWidget {
   final String Function(T) label;
   final ValueChanged<T> onSelected;
 
-  /// Label size; smaller for rows with longer labels.
   final double fontSize;
 
   @override
@@ -121,8 +119,6 @@ class _PillRow<T> extends StatelessWidget {
   );
 }
 
-/// App-styled selector pill (replaces Material chips, which had checkmarks
-/// and the seed-colour tint that did not match the rest of the app).
 class _Pill extends StatelessWidget {
   const _Pill({
     required this.label,
@@ -132,7 +128,6 @@ class _Pill extends StatelessWidget {
     this.fontSize = 12,
   });
 
-  /// Less side padding, for pills sharing a row.
   final bool compact;
   final double fontSize;
   final Widget label;
@@ -172,10 +167,8 @@ class _Pill extends StatelessWidget {
   );
 }
 
-// ── Overview tab ─────────────────────────────────────────────────────────────
+// Overview tab
 
-/// Overview hero: time-weighted score with risk level, then rates,
-/// monitored time and coverage, each against the previous equal period.
 class _OverviewHero extends StatelessWidget {
   const _OverviewHero({required this.current, this.previous});
 
@@ -454,7 +447,6 @@ class _ChangeBadge extends StatelessWidget {
   }
 }
 
-/// Frequency (per observed hour) or duration per behaviour type.
 class _BehaviourBreakdownCard extends StatefulWidget {
   const _BehaviourBreakdownCard({
     required this.overview,
@@ -643,7 +635,7 @@ class _RiskDistributionCard extends StatelessWidget {
   }
 }
 
-// ── Patterns tab ─────────────────────────────────────────────────────────────
+// Patterns tab
 
 class _HeatmapCard extends StatefulWidget {
   const _HeatmapCard({required this.data});
@@ -784,7 +776,6 @@ class _PeriodsCard extends StatelessWidget {
   );
 }
 
-/// One period: when, how much data, and how much higher fatigue was.
 class _PeriodTile extends StatelessWidget {
   const _PeriodTile(this.p);
 
@@ -880,7 +871,6 @@ class _PeriodTile extends StatelessWidget {
   }
 }
 
-/// Small rounded label used inside analytics cards.
 class _Tag extends StatelessWidget {
   const _Tag(this.text, {required this.color, this.icon});
 
@@ -918,8 +908,6 @@ class _Tag extends StatelessWidget {
 String _signedPct(double v) =>
     '${v >= 0 ? '+' : '−'}${(v.abs() * 100).round()}%';
 
-/// Where the points go across the range: average points lost per observed
-/// minute by cause, biggest first. Colours match the Score breakdown.
 class _ContributionCard extends StatelessWidget {
   const _ContributionCard({required this.contribution});
 
@@ -1143,7 +1131,6 @@ class _BaselineCard extends StatelessWidget {
   );
 }
 
-/// One metric: value, a status tag, and where it sits in the usual range.
 class _BaselineRow extends StatelessWidget {
   const _BaselineRow(this.c);
 
@@ -1227,8 +1214,6 @@ class _BaselineRow extends StatelessWidget {
   }
 }
 
-/// Track with the usual range (Q1–Q3) shaded, a median tick and a dot for
-/// this session's value.
 class _RangeBar extends StatelessWidget {
   const _RangeBar({
     required this.value,
@@ -1302,7 +1287,7 @@ class _RangeBar extends StatelessWidget {
   }
 }
 
-// ── Session Summary: after a warning ─────────────────────────────────────────
+// Session Summary: after a warning
 class _WarningResponseCard extends StatelessWidget {
   const _WarningResponseCard({required this.response});
 
@@ -1442,7 +1427,6 @@ class _WarningResponseCard extends StatelessWidget {
   }
 }
 
-/// "3 of 5" with a thin bar showing the share.
 class _ShareBar extends StatelessWidget {
   const _ShareBar({
     required this.label,
@@ -1485,7 +1469,7 @@ class _ShareBar extends StatelessWidget {
   );
 }
 
-// ── Insights tab ─────────────────────────────────────────────────────────────
+// Insights tab
 
 class _InsightsCard extends StatelessWidget {
   const _InsightsCard({required this.insights, this.title = 'Recommendations'});
@@ -1765,10 +1749,6 @@ class _WeeklyReportCard extends StatelessWidget {
   }
 }
 
-/// Patterns: fatigue and distraction per valid monitored hour, with and
-/// without visible passengers (24 Nov 2026). Descriptive only; the score is
-/// never adjusted for passengers. Time without an identified driver is
-/// left out.
 class _PassengerContextCard extends StatelessWidget {
   const _PassengerContextCard({required this.rates});
 
@@ -1825,9 +1805,6 @@ class _PassengerContextCard extends StatelessWidget {
   }
 }
 
-/// Patterns: sessions started while working vs not working (24 Nov 2026).
-/// Working status comes from the driver (Start Monitoring, RoadAware opening
-/// or Home). Older sessions without a status are left out.
 class _WorkingComparisonCard extends StatelessWidget {
   const _WorkingComparisonCard({required this.groups});
 
@@ -1900,7 +1877,6 @@ String _validTime(int ms) {
       : '${(ms / 3600000).toStringAsFixed(1)} h';
 }
 
-/// Largest shown rate, so bars in one card share a scale; at least 1.
 double _maxRate(List<double?> values) {
   var max = 1.0;
   for (final v in values) {
@@ -1909,7 +1885,6 @@ double _maxRate(List<double?> values) {
   return max;
 }
 
-/// One passenger context: icon, name, valid time, fatigue and distraction bars.
 class _ContextRateTile extends StatelessWidget {
   const _ContextRateTile({
     required this.icon,
@@ -1972,7 +1947,6 @@ class _ContextRateTile extends StatelessWidget {
   );
 }
 
-/// Working or Not working: average score, sessions and the two rate bars.
 class _WorkingTile extends StatelessWidget {
   const _WorkingTile({
     required this.label,
@@ -2114,7 +2088,6 @@ class _TimeChip extends StatelessWidget {
   );
 }
 
-/// Horizontal bar for an events-per-hour rate; '—' when too little data.
 class _RateBar extends StatelessWidget {
   const _RateBar({
     required this.value,

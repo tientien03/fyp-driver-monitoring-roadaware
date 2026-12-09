@@ -28,7 +28,6 @@ class AnalyticsConfig {
   final double notableChange;
 }
 
-/// Everything stored for one session (one row of each table).
 class SessionDataset {
   const SessionDataset({
     required this.session,
@@ -43,20 +42,15 @@ class SessionDataset {
   final List<MinuteScore> minutes;
   final List<AlertRecord> alerts;
 
-  /// Passenger / driver-tracking context over time (v20); empty for older
-  /// sessions and model-only sessions.
   final List<ContextSegment> contexts;
 
   int get monitoredMs => session.elapsedSeconds * 1000;
 
-  /// False for sessions saved before per-minute data existed.
   bool get hasMinuteData => minutes.isNotEmpty;
 
-  /// Valid observed time; null when unknown.
   int? get observedMs =>
       hasMinuteData ? minutes.fold<int>(0, (s, m) => s + m.observedMs) : null;
 
-  /// observed / monitored, 0–1; null when unknown or not monitored.
   double? get coverage {
     final observed = observedMs;
     if (observed == null || monitoredMs <= 0) return null;
@@ -80,13 +74,11 @@ class SessionDataset {
   }
 }
 
-/// Entry point. The calculations live in the extensions of PARTS 4–7.
 class BehaviourAnalytics {
   const BehaviourAnalytics({this.config = const AnalyticsConfig()});
 
   final AnalyticsConfig config;
 
-  /// True when a minute has enough valid observation to be scored.
   bool _valid(MinuteScore m) => m.observedMs >= config.minimumMinuteObservedMs;
 }
 
@@ -105,7 +97,6 @@ enum RangePreset {
 class DateRange {
   const DateRange(this.start, this.end);
 
-  /// Inclusive start, exclusive end; null means unbounded.
   final DateTime? start, end;
 
   static DateRange preset(RangePreset preset, DateTime now) {
@@ -122,7 +113,6 @@ class DateRange {
       (start == null || !t.isBefore(start!)) &&
       (end == null || t.isBefore(end!));
 
-  /// The period of the same length just before; null when unbounded.
   DateRange? get previous {
     if (start == null || end == null) return null;
     return DateRange(start!.subtract(end!.difference(start!)), start);
@@ -132,7 +122,6 @@ class DateRange {
       all.where((d) => contains(d.session.startedAt)).toList();
 }
 
-/// Relative change (0.25 = +25%); null without a usable previous value.
 double? percentChange(double? current, double? previous) {
   if (current == null || previous == null || previous == 0) return null;
   return (current - previous) / previous;
@@ -146,7 +135,6 @@ double? _mean(Iterable<num> values) {
 
 double? median(List<num> values) => quantile(values, 0.5);
 
-/// Linear-interpolated quantile; null for an empty list.
 double? quantile(List<num> values, double q) {
   if (values.isEmpty) return null;
   final s = values.map((v) => v.toDouble()).toList()..sort();
@@ -155,7 +143,6 @@ double? quantile(List<num> values, double q) {
   return s[lo] + (s[hi] - s[lo]) * (pos - lo);
 }
 
-/// Total length of the union of [start, end) intervals (overlaps once).
 int unionMs(List<(int, int)> intervals) {
   final sorted =
       intervals.where((i) => i.$2 > i.$1).toList()
@@ -175,7 +162,6 @@ int unionMs(List<(int, int)> intervals) {
   return total;
 }
 
-/// Events per observed hour; null below [minimumMs] of observation.
 double? perHour(int count, int observedMs, int minimumMs) =>
     observedMs < minimumMs || observedMs <= 0
         ? null
@@ -186,7 +172,6 @@ DetectionEventCategory? _category(String type) => tryCategoryForEventType(type);
 bool _isFatigue(String type) =>
     _category(type) == DetectionEventCategory.fatigue;
 
-/// Driver-friendly name of an event type.
 String behaviourLabel(String type) => switch (type) {
   'drowsy_eye' => 'Drowsy eyes',
   'yawn' => 'Yawning',
@@ -248,7 +233,6 @@ class OverviewStats {
       perHour(eventsByType[type] ?? 0, observedMs, minimumRateObservedMs);
 }
 
-/// Duration statistics of one behaviour type.
 class BehaviourDurationStat {
   const BehaviourDurationStat({
     required this.eventType,
@@ -261,7 +245,6 @@ class BehaviourDurationStat {
 
   final String eventType;
 
-  /// Events with a recorded duration.
   final int count;
   final int totalMs, maxMs;
   final double meanMs, medianMs;
@@ -278,11 +261,9 @@ class DurationSummary {
     required this.observedMs,
   });
 
-  /// Largest total first.
   final List<BehaviourDurationStat> byType;
   final int? longestFatigueMs, longestDistractionMs;
 
-  /// Union of episode intervals, so overlaps are counted once.
   final int fatigueExposureMs, distractionExposureMs, combinedExposureMs;
   final int observedMs;
 
@@ -292,7 +273,6 @@ class DurationSummary {
 
 enum RiskBand { low, medium, high }
 
-/// Same 70 / 40 cut-offs as the session score.
 RiskBand riskBandFor(int score) =>
     score >= SessionRiskScoreMapping.lowRiskMinimum
         ? RiskBand.low
@@ -311,15 +291,12 @@ class RiskDistribution {
 
   final int lowMs, mediumMs, highMs, unobservedMs;
 
-  /// Longest run of consecutive high-risk minutes in one session.
   final int longestHighMinutes;
 
   int get totalMs => lowMs + mediumMs + highMs + unobservedMs;
 }
 
 extension OverviewAnalytics on BehaviourAnalytics {
-  /// Safety Score card: time-weighted score, rates per observed hour,
-  /// coverage and event totals.
   OverviewStats overview(List<SessionDataset> data) {
     var monitored = 0, observed = 0, observedMonitored = 0, withMinutes = 0;
     var fatigue = 0, distraction = 0, ratedF = 0, ratedD = 0;
@@ -362,8 +339,6 @@ extension OverviewAnalytics on BehaviourAnalytics {
     );
   }
 
-  /// Behaviours card (Duration): total / mean / median / max per type and
-  /// exposure time with overlapping episodes counted once.
   DurationSummary durations(List<SessionDataset> data) {
     final byType = <String, List<int>>{};
     int? longestF, longestD;
@@ -411,8 +386,6 @@ extension OverviewAnalytics on BehaviourAnalytics {
     );
   }
 
-  /// Time at each risk level: observed minutes per band, unobserved time,
-  /// and the longest run of consecutive high-risk minutes.
   RiskDistribution riskDistribution(List<SessionDataset> data) {
     var low = 0, medium = 0, high = 0, monitored = 0, longest = 0;
     for (final d in data) {
@@ -468,14 +441,11 @@ enum HeatmapMetric {
   final String label;
 }
 
-/// One heatmap cell: a weekday × 4-hour block.
 class HeatCell {
   HeatCell(this.weekday, this.block);
 
-  /// DateTime.monday (1) … DateTime.sunday (7).
   final int weekday;
 
-  /// 0–5: 00–04, 04–08, 08–12, 12–16, 16–20, 20–24.
   final int block;
   int observedMs = 0, fatigueEvents = 0, distractionEvents = 0;
   double _scoreWeight = 0;
@@ -490,7 +460,6 @@ class HeatCell {
 
   bool sufficient(int minimumMs) => observedMs >= minimumMs;
 
-  /// Null (grey cell) when there is not enough observation.
   double? value(HeatmapMetric metric, int minimumMs) {
     if (!sufficient(minimumMs)) return null;
     final hours = observedMs / 3600000;
@@ -502,7 +471,6 @@ class HeatCell {
   }
 }
 
-/// One time-of-day or weekday period compared with the driver's average.
 class PeriodFinding {
   const PeriodFinding({
     required this.dimension,
@@ -521,14 +489,11 @@ class PeriodFinding {
   final int observedMs, sessions;
   final double? fatiguePerHour, distractionPerHour, averageScore;
 
-  /// Relative to the driver's overall rate (0.35 = 35% higher).
   final double? fatigueChange, distractionChange;
 
-  /// Points above (+) or below (−) the overall average score.
   final double? scoreDifference;
 }
 
-/// Average points lost per observed minute, by score component.
 class RiskContribution {
   const RiskContribution({
     required this.observedMs,
@@ -543,13 +508,10 @@ class RiskContribution {
 
   final int observedMs;
 
-  /// Average points lost per observed minute, after clamping at 0.
   final double fatigue, distraction, blink, yawn, behaviour;
 
-  /// "Classified as drowsy" (a fatigue warning in the minute).
   final double drowsy;
 
-  /// Minutes whose penalties exceeded 100 (loss shared proportionally).
   final int clampedMinutes;
 
   double get total => fatigue + distraction + blink + yawn + behaviour + drowsy;
@@ -603,14 +565,12 @@ String _timeOfDay(DateTime t) => switch (t.hour) {
   _ => 'Night (21–05)',
 };
 
-/// Running totals for one period while [PatternAnalytics.periods] adds up.
 class _PeriodTotals {
   int observedMs = 0, fatigue = 0, distraction = 0;
   double scoreWeight = 0;
   final Set<int> sessions = {};
 }
 
-/// Events per observed hour of one category in one session (baseline use).
 double? _sessionRate(SessionDataset d, bool fatigue, int minimumMs) {
   final obs = d.observedMs;
   if (obs == null) return null;
@@ -626,7 +586,6 @@ double? _sessionRate(SessionDataset d, bool fatigue, int minimumMs) {
 }
 
 extension PatternAnalytics on BehaviourAnalytics {
-  /// When behaviours happen: 7 weekdays × 6 four-hour blocks.
   List<HeatCell> heatmap(List<SessionDataset> data) {
     final cells = {
       for (var day = 1; day <= 7; day++)
@@ -654,7 +613,6 @@ extension PatternAnalytics on BehaviourAnalytics {
     return cells.values.toList();
   }
 
-  /// Every time-of-day and weekday period with enough observation, compared with the driver's overall rates. Highest fatigue change first.
   List<PeriodFinding> periods(List<SessionDataset> data) {
     final overall = overview(data);
     final totals = <(String, String), _PeriodTotals>{};
@@ -716,7 +674,6 @@ extension PatternAnalytics on BehaviourAnalytics {
     ]..sort((a, b) => (b.fatigueChange ?? -9).compareTo(a.fatigueChange ?? -9));
   }
 
-  /// Higher-risk periods: ≥ 2 sessions and fatigue or distraction ≥ 25% above average, or an average score ≥ 5 points lower.
   List<PeriodFinding> higherRiskPeriods(List<SessionDataset> data) => [
     for (final p in periods(data))
       if (p.sessions >= 2 &&
@@ -725,8 +682,6 @@ extension PatternAnalytics on BehaviourAnalytics {
               (p.scoreDifference ?? 0) <= -5))
         p,
   ];
-
-  /// What lowers your score: the real points lost per minute (after the 0 floor) shared out in proportion to each penalty.
 
   RiskContribution riskContribution(List<SessionDataset> data) {
     var ms = 0, clamped = 0;
@@ -765,10 +720,6 @@ extension PatternAnalytics on BehaviourAnalytics {
     );
   }
 
-  /// Latest session vs your usual: four metrics against the driver's
-  /// earlier sessions only (median and middle 50%). Only sessions with the
-  /// same face analysis setting are compared (model-only sessions count
-  /// eye and head classes without a face check).
   List<BaselineComparison> baseline(
     SessionDataset current,
     List<SessionDataset> all,
@@ -808,7 +759,6 @@ extension PatternAnalytics on BehaviourAnalytics {
     ];
   }
 
-  /// Unusual sessions: metrics beyond the IQR fence (Q3 + 1.5 × IQR).
   List<BaselineComparison> anomalies(
     SessionDataset current,
     List<SessionDataset> all,
@@ -817,8 +767,6 @@ extension PatternAnalytics on BehaviourAnalytics {
       if (c.status == BaselineStatus.unusual) c,
   ];
 
-  /// Usual = inside the middle 50% (Q1–Q3) of earlier sessions; worse or
-  /// better = outside it; unusual = more than 1.5 × IQR on the worse side.
   BaselineComparison _compare(
     String metric,
     bool higherIsWorse,
@@ -889,7 +837,6 @@ class WarningResponse {
   final double? beforePerHour, afterPerHour;
 }
 
-/// What followed one delivered warning (see [WarningAnalytics]).
 typedef _AfterWarning =
     ({
       int? recoveryMs, // warning → end of its episode; null if unknown
@@ -952,8 +899,6 @@ extension WarningAnalytics on BehaviourAnalytics {
     );
   }
 
-  /// One warning: find the episode that triggered it, when that episode
-  /// ended, and the same-category events around it.
   _AfterWarning _afterWarning(SessionDataset d, AlertRecord a) {
     final window = config.warningWindow;
     final cutoff = a.alertedAt.add(const Duration(seconds: 1));
@@ -995,7 +940,6 @@ extension WarningAnalytics on BehaviourAnalytics {
 // This week ................. weekly()
 // Recommendations ........... insights()
 // Session Summary findings .. sessionInsights()
-/// A recommendation with the calculated evidence behind it.
 class AnalyticsInsight {
   const AnalyticsInsight({
     required this.kind,
@@ -1036,7 +980,6 @@ class WeeklyReport {
   final List<AnalyticsInsight> insights;
 }
 
-/// Tip shown for the most frequent distraction behaviour.
 const _behaviourTips = {
   'texting_phone': (
     'Keep the phone out of reach',
@@ -1060,8 +1003,6 @@ const _behaviourTips = {
   ),
 };
 
-/// Most important first, one insight per kind, at most [limit].
-
 List<AnalyticsInsight> _topInsights(List<AnalyticsInsight> all, int limit) {
   final kinds = <String>{};
   return [
@@ -1073,7 +1014,6 @@ List<AnalyticsInsight> _topInsights(List<AnalyticsInsight> all, int limit) {
 String _one(double v) => v.toStringAsFixed(1);
 
 extension InsightAnalytics on BehaviourAnalytics {
-  /// Recommendations card: evidence-backed tips for a set of sessions.
   List<AnalyticsInsight> insights(
     List<SessionDataset> data, {
     List<SessionDataset>? previous,
@@ -1187,8 +1127,6 @@ extension InsightAnalytics on BehaviourAnalytics {
     return _topInsights(out, limit);
   }
 
-  /// Session Summary findings: rest advice first, then an unusual-session
-
   List<AnalyticsInsight> sessionInsights(
     SessionDataset current,
     List<SessionDataset> all,
@@ -1270,7 +1208,6 @@ extension InsightAnalytics on BehaviourAnalytics {
     return _topInsights(out, 4);
   }
 
-  /// This week card: last 7 days vs the 7 days before.
   WeeklyReport weekly(List<SessionDataset> all, DateTime now) {
     final range = DateRange.preset(RangePreset.last7, now);
     final current = range.filter(all);
@@ -1316,11 +1253,6 @@ extension InsightAnalytics on BehaviourAnalytics {
 }
 
 // PART 8 · PATTERNS tab — passenger context (24 Nov 2026)
-/// Fatigue and distraction rates while visible passengers were present,
-/// absent or unknown. Valid time is driver-identified, well-lit monitoring
-/// from the context segments; unavailable time is excluded. Visible
-/// passengers only, not vehicle occupancy. The safety score is never
-/// changed by passenger presence.
 class PassengerContextRate {
   const PassengerContextRate({
     required this.status,
@@ -1334,21 +1266,17 @@ class PassengerContextRate {
   final int validMs;
   final int fatigueEvents, distractionEvents;
 
-  /// Least valid time before a rate is shown.
   final int minimumMs;
 
   bool get enoughData => validMs >= minimumMs;
   double get validHours => validMs / 3600000;
 
-  /// Confirmed events / valid monitored hours; null with too little data.
   double? get fatiguePerHour => enoughData ? fatigueEvents / validHours : null;
   double? get distractionPerHour =>
       enoughData ? distractionEvents / validHours : null;
 }
 
 extension PassengerContextAnalytics on BehaviourAnalytics {
-  /// One row per passenger status, in the order none, present, unknown.
-  /// Sessions without context segments (older or model-only) are skipped.
   List<PassengerContextRate> passengerContext(List<SessionDataset> data) {
     final validMs = {for (final s in PassengerStatus.values) s: 0};
     final fatigue = {for (final s in PassengerStatus.values) s: 0};
@@ -1386,8 +1314,6 @@ extension PassengerContextAnalytics on BehaviourAnalytics {
 }
 
 // PART 9 · PATTERNS tab — working vs not working (24 Nov 2026)
-/// Sessions grouped by the working status at their start. Sessions saved
-/// before working status existed (working = null) are left out.
 class WorkingComparison {
   const WorkingComparison({
     required this.working,
@@ -1414,7 +1340,6 @@ class WorkingComparison {
 }
 
 extension WorkingAnalytics on BehaviourAnalytics {
-  /// [working, not working]. Rates use valid observed time (minute rows).
   List<WorkingComparison> workingComparison(List<SessionDataset> data) => [
     for (final working in const [true, false])
       () {

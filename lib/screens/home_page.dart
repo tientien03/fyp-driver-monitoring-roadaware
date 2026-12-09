@@ -2,9 +2,7 @@ part of '../app_shell.dart';
 
 // Home page: readiness hero, last session, this week, how it works.
 
-// ── Page ─────────────────────────────────────────────────────────────────────
-/// Home: readiness hero with Start, last session, how it works, privacy.
-/// Fits one screen; scrolls only on small screens or with large fonts.
+// Page
 class HomePage extends StatelessWidget {
   const HomePage({
     super.key,
@@ -28,17 +26,13 @@ class HomePage extends StatelessWidget {
   final String readinessLabel;
   final VoidCallback onStart;
 
-  /// Most recent saved session, or null when there is none (or not loaded).
   final SessionTrendPoint? lastSession;
   final ValueChanged<SessionRecord>? onOpenLastSession;
 
-  /// Last 7 days and the 7 days before (null without sessions).
   final OverviewStats? week, previousWeek;
 
-  /// The single most important evidence-backed insight.
   final AnalyticsInsight? insight;
 
-  /// Open work period, or null when not working.
   final WorkPeriod? working;
   final VoidCallback? onStartWork, onEndWork;
 
@@ -118,8 +112,7 @@ class HomePage extends StatelessWidget {
   );
 }
 
-// ── Working status ──────────────────────────────────────────────────────────
-/// Current working status with a manual Start / End work button.
+// Working status
 class _WorkingStatusCard extends StatelessWidget {
   const _WorkingStatusCard({
     required this.period,
@@ -179,8 +172,7 @@ class _WorkingStatusCard extends StatelessWidget {
   }
 }
 
-// ── Readiness hero ───────────────────────────────────────────────────────────
-/// Map a Home status string to a chip state.
+// Readiness hero
 enum _CheckState { ok, pending, warn, fail }
 
 _CheckState _checkState(String status) => switch (status) {
@@ -344,7 +336,7 @@ class _HeroCheck extends StatelessWidget {
   }
 }
 
-// ── Last session card ────────────────────────────────────────────────────────
+// Last session card
 class _LastSessionCard extends StatelessWidget {
   const _LastSessionCard({
     required this.point,
@@ -487,7 +479,7 @@ class _LastSessionCard extends StatelessWidget {
   }
 }
 
-// ── How it works ─────────────────────────────────────────────────────────────
+// How it works
 class _HowItWorks extends StatelessWidget {
   const _HowItWorks();
 
@@ -563,9 +555,7 @@ class _HowItWorks extends StatelessWidget {
   }
 }
 
-// ── This week card ───────────────────────────────────────────────────────────
-/// Home summary of the last 7 days: weighted score, rates, monitored time,
-/// comparison with the 7 days before and one insight with its evidence.
+// This week card
 class _WeekCard extends StatelessWidget {
   const _WeekCard({required this.week, this.previous, this.insight});
 

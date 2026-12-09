@@ -10,7 +10,7 @@ import 'package:flutter/foundation.dart';
 // also has a manual Start / End work button. RoadAware does not detect other
 // apps.
 
-// ── 1. Types ────────────────────────────────────────────────────────────────
+// 1. Types
 
 enum WorkingSource {
   manual('manual', 'Started by you'),
@@ -35,7 +35,6 @@ enum WorkingSource {
   }
 }
 
-/// One stretch of working, from confirmation to the driver ending it.
 class WorkPeriod {
   WorkPeriod({
     this.id,
@@ -70,7 +69,7 @@ class WorkPeriod {
   );
 }
 
-// ── 2. Store boundary (SQLite in the app, a fake in tests) ──────────────────
+// 2. Store boundary (SQLite in the app, a fake in tests)
 
 abstract interface class WorkingStatusStore {
   Future<WorkPeriod?> openWorkPeriod();
@@ -80,7 +79,7 @@ abstract interface class WorkingStatusStore {
   Future<void> setPromptDismissedAt(DateTime at);
 }
 
-// ── 3. Controller ────────────────────────────────────────────────────────────
+// 3. Controller
 
 class WorkingStatusController extends ChangeNotifier {
   WorkingStatusController(
@@ -92,7 +91,6 @@ class WorkingStatusController extends ChangeNotifier {
   final WorkingStatusStore _store;
   final DateTime Function() _clock;
 
-  /// After "Not Now" on the app-open question, no new one for this long.
   final Duration promptCooldown;
 
   WorkPeriod? _current;
@@ -104,8 +102,6 @@ class WorkingStatusController extends ChangeNotifier {
   bool get isWorking => _current?.open ?? false;
   bool get restored => _restored;
 
-  /// Loads an open work period, so working survives a restart and switching
-  /// to navigation or the ride-hailing app.
   Future<void> restore() async {
     try {
       _current = await _store.openWorkPeriod();
@@ -117,15 +113,12 @@ class WorkingStatusController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Start Monitoring while not working: always asked, since the driver
-  /// chose to start. False when working or the question is already open.
   bool askAtStartMonitoring() {
     if (isWorking || _promptOpen) return false;
     _promptOpen = true;
     return true;
   }
 
-  /// Remaining quiet time after "Not Now", or null.
   Duration? cooldownLeft([DateTime? at]) {
     final dismissed = _dismissedAt;
     if (dismissed == null) return null;
@@ -133,16 +126,12 @@ class WorkingStatusController extends ChangeNotifier {
     return left > Duration.zero ? left : null;
   }
 
-  /// RoadAware opened while not working: ask, unless the question is open
-  /// or "Not Now" was chosen in the last [promptCooldown].
   bool askOnAppOpen([DateTime? at]) {
     if (isWorking || _promptOpen || cooldownLeft(at) != null) return false;
     _promptOpen = true;
     return true;
   }
 
-  /// "Not Now" on the app-open question: status unchanged; quiet for
-  /// [promptCooldown] (saved, so a restart does not ask again).
   Future<void> notNow([DateTime? at]) async {
     _promptOpen = false;
     final now = at ?? _clock();
@@ -155,14 +144,11 @@ class WorkingStatusController extends ChangeNotifier {
     }
   }
 
-  /// "Not Now" at Start Monitoring: status unchanged.
   void declineAtStartMonitoring() {
     _promptOpen = false;
     notifyListeners();
   }
 
-  /// "Start Working" at Start Monitoring, or "Start work" on Home. Records
-  /// the activation time. Does nothing while already working.
   Future<void> startWorking(WorkingSource source, [DateTime? at]) async {
     _promptOpen = false;
     if (isWorking) return;
@@ -176,7 +162,6 @@ class WorkingStatusController extends ChangeNotifier {
     }
   }
 
-  /// "Stop working" after a session, or "End work" on Home.
   Future<void> endWorking([DateTime? at]) async {
     final period = _current;
     if (period == null || !period.open) return;

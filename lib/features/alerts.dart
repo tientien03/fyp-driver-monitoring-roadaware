@@ -5,14 +5,12 @@ import 'detection.dart';
 // Alerts: sound/vibration delivery, the cooldown policy and warning cards.
 // Alert delivery & cooldown (AlertPolicy)
 
-/// Which alert outputs this device can currently produce.
 class AlertCapabilities {
   const AlertCapabilities({
     required this.soundAvailable,
     required this.vibrationAvailable,
   });
 
-  /// False when the alarm volume is muted or audio output is unavailable.
   final bool soundAvailable;
   final bool vibrationAvailable;
 
@@ -22,7 +20,6 @@ class AlertCapabilities {
   );
 }
 
-/// What actually played for one alert. Never true for an unavailable channel.
 class AlertDelivery {
   const AlertDelivery({required this.sound, required this.vibration});
 
@@ -41,23 +38,18 @@ class AlertDelivery {
   };
 }
 
-
 abstract interface class AlertService {
   Future<AlertCapabilities> capabilities();
 
-  /// [urgent] selects the stronger fatigue pattern.
   Future<AlertDelivery> alert({
     required bool urgent,
     required bool sound,
     required bool vibration,
   });
 
-  /// Speaks [text] once with the phone's offline voice. False when no
-  /// offline voice or volume is available (nothing is claimed as played).
   Future<bool> speak(String text);
 }
 
-/// One alert raised for a recorded detection episode.
 class DriverAlert {
   const DriverAlert({
     required this.eventType,
@@ -107,18 +99,14 @@ class AlertPolicy {
 
 // Warning levels & cards (WarningEscalation)
 
-/// What the on-screen warning card shows.
 enum WarningLevel { fatigue1, fatigue2, distraction, rest, restFatigue }
 
-/// One on-screen warning card. Shown for [WarningEscalation.displayFor],
-/// then dismissed automatically; it never replaces the sound/vibration.
 class DriverWarning {
   const DriverWarning(this.level, this.at, {this.monitoredMinutes = 0});
 
   final WarningLevel level;
   final DateTime at;
 
-  /// For [WarningLevel.rest]: minutes of monitoring so far.
   final int monitoredMinutes;
 
   String get title => switch (level) {
@@ -141,7 +129,6 @@ class DriverWarning {
       'Signs of fatigue keep appearing. Stop in a safe place and rest.',
   };
 
-  /// Calm sentence spoken once for a rest prompt; warnings are not spoken.
   String? get voice => switch (level) {
     WarningLevel.restFatigue =>
       'Signs of fatigue detected. Please stop in a safe place and rest.',
@@ -151,7 +138,6 @@ class DriverWarning {
     _ => null,
   };
 }
-
 
 class WarningEscalation {
   static const level2Episodes = 3;
@@ -200,8 +186,7 @@ class WarningEscalation {
   }
 }
 
-// Android alert service (sound, vibration, spoken rest prompt) 
-/// Plays alert tones and vibration through the `roadaware/alerts` channel.
+// Android alert service (sound, vibration, spoken rest prompt)
 class AndroidAlertService implements AlertService {
   AndroidAlertService({MethodChannel? channel})
     : _channel = channel ?? const MethodChannel('roadaware/alerts');

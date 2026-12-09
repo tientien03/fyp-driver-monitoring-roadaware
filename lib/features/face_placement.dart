@@ -10,13 +10,8 @@ import 'driver_tracking.dart';
 // 0 On/off setting · 1 Face data · 2 Placement snapshot · 3 Android analyzer
 // · 4 Frame converter · 5 Placement controller · 6 Overlay
 
-// ── 0. Face analysis setting (Settings → Detection) ───────────────────────────
+// 0. Face analysis setting (Settings → Detection)
 
-/// Face analysis (ML Kit) on or off. Off = model-only detection: no
-/// calibration, and YOLO drowsy_eye / nodding / turning count without an
-/// eye or head-angle check. Frame brightness is still measured. Read when a
-/// camera starts, so a change applies from the next session. Saved in
-/// app_settings under [settingKey]; on by default.
 class FaceAnalysisSetting {
   FaceAnalysisSetting._();
 
@@ -27,7 +22,7 @@ class FaceAnalysisSetting {
   static set enabled(bool value) => notifier.value = value;
 }
 
-// ── 1. Face data (frame, landmarks, observation) ─────────────────────────────
+// 1. Face data (frame, landmarks, observation)
 
 enum FaceLandmarkKind {
   leftEye('leftEye'),
@@ -54,8 +49,6 @@ class FaceAnalysisFrame {
   final int width;
   final int height;
 
-  /// Mean luma (0–255) of the NV21 Y plane, sampled every 16th pixel. It is
-  /// available even when no face is found (e.g. a very dark cabin).
   double get meanBrightness {
     final pixels = math.min(width * height, bytes.length);
     if (pixels <= 0) return 0;
@@ -91,11 +84,8 @@ class FaceObservation {
   }) : landmarks = List.unmodifiable(landmarks),
        landmarkPoints = Map.unmodifiable(landmarkPoints);
 
-  /// ML Kit's short-lived tracking id (same face across frames); null when
-  /// unavailable. Never stored and never used as an identity.
   final int? trackingId;
 
-  /// Coordinates normalized to the upright input image, before mirroring.
   final Rect bounds;
   final List<Offset> landmarks;
   final Map<FaceLandmarkKind, Offset> landmarkPoints;
@@ -107,7 +97,6 @@ class FaceObservation {
   final double? headYawDegrees;
   final double? headRollDegrees;
 
-  /// Mean sampled NV21 luma for this frame, in the range 0–255.
   final double? imageBrightness;
   final double? faceCenterX;
   final double? faceCenterY;
@@ -150,7 +139,7 @@ abstract interface class FaceAnalyzer {
   Future<void> close();
 }
 
-// ── 2. Placement snapshot (status shown to the driver) ───────────────────────
+// 2. Placement snapshot (status shown to the driver)
 
 enum FacePlacementStatus {
   checking,
@@ -204,7 +193,6 @@ class FacePlacementSnapshot {
   final List<FaceObservation> faces;
   final FaceCalibrationDisplayState calibrationState;
 
-  /// Mean luma (0–255) of the analysed frame, with or without a face.
   final double? frameBrightness;
 
   CameraPlacementResult get placementResult {
@@ -263,7 +251,7 @@ class FacePlacementSnapshot {
   }
 }
 
-// ── 3. Android face analyzer (native channel) ────────────────────────────────
+// 3. Android face analyzer (native channel)
 
 class AndroidFaceAnalyzer implements FaceAnalyzer {
   AndroidFaceAnalyzer({MethodChannel? channel})
@@ -410,8 +398,6 @@ int frontCameraImageRotation(
   return (sensorOrientation + deviceRotation) % 360;
 }
 
-/// Same as [frontCameraImageRotation] for a back camera, which turns the
-/// other way as the phone rotates. Testing only (see [CameraLensOverride]).
 int backCameraImageRotation(
   int sensorOrientation,
   DeviceOrientation orientation,
@@ -437,7 +423,6 @@ class ImagePlaneBytes {
   final int pixelStride;
 }
 
-/// Packs YUV420 planes respecting device row padding and chroma pixel strides.
 Uint8List packYuv420ToNv21(
   int width,
   int height,
@@ -477,7 +462,6 @@ Uint8List packYuv420ToNv21(
   return output;
 }
 
-/// Converts a [CameraImage] to a [FaceAnalysisFrame] for the analyzer. Throws
 FaceAnalysisFrame cameraFrameForAnalysis(CameraImage image, int rotation) {
   if (image.width.isOdd || image.height.isOdd) {
     throw const FormatException('Unsupported camera image dimensions');
@@ -519,7 +503,6 @@ FaceAnalysisFrame cameraFrameForAnalysis(CameraImage image, int rotation) {
 
 // 5. Placement controller
 class FacePlacementController extends ValueNotifier<FacePlacementSnapshot> {
-  /// [enabled] defaults to [FaceAnalysisSetting.enabled] at creation.
   FacePlacementController(
     this._analyzer, {
     DateTime Function()? clock,

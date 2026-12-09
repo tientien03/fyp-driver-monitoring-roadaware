@@ -2,7 +2,7 @@ part of '../app_shell.dart';
 
 // Session Summary: score, breakdown, analytics, events and tips for one session.
 
-// ── Page ─────────────────────────────────────────────────────────────────────
+// Page
 class SummaryPage extends StatefulWidget {
   const SummaryPage({
     super.key,
@@ -28,20 +28,15 @@ class SummaryPage extends StatefulWidget {
   final bool sessionSaved;
   final int? finalRiskScore;
 
-  /// Penalty components; only available for the session that just ended.
   final SessionRiskScore? riskBreakdown;
 
-  /// Inference latency for the session that just ended; saved sessions load
-  /// theirs from local storage.
   final InferencePerformanceSummary? performance;
   final VoidCallback onBack;
   final VoidCallback onDone;
   final VoidCallback onHistory;
 
-  /// True when a saved session is reopened from SCR-006.
   final bool fromHistory;
 
-  /// Opens the Help & Safety Guide ("How is this calculated?").
   final VoidCallback? onOpenHelp;
 
   @override
@@ -56,8 +51,6 @@ class _SummaryPageState extends State<SummaryPage> {
   List<RecentSessionStats> _recentSessions = const [];
   InferencePerformanceSummary? _storedPerformance;
 
-  /// This session with its minutes and warnings, and all sessions (for the
-  /// personal baseline).
   SessionDataset? _dataset;
   List<SessionDataset> _allData = const [];
 
@@ -65,8 +58,6 @@ class _SummaryPageState extends State<SummaryPage> {
       widget.performance ?? _storedPerformance;
   SessionRiskScore? _storedBreakdown;
 
-  /// In memory right after a session; loaded from the database in Session
-  /// Details. Sessions saved before database v13 have none.
   SessionRiskScore? get _breakdown => widget.riskBreakdown ?? _storedBreakdown;
   final RecommendationController _recommendations = RecommendationController();
 
@@ -230,7 +221,6 @@ class _SummaryPageState extends State<SummaryPage> {
     if (mounted) _updateRecommendations();
   }
 
-  /// Coverage, rates, durations, risk time, warnings and baseline.
   List<Widget> _sessionAnalytics(SessionDataset d) {
     final overview = _analytics.overview([d]);
     final coverage = d.coverage;
@@ -501,7 +491,7 @@ class _SummaryPageState extends State<SummaryPage> {
   );
 }
 
-// ── Risk summary card ────────────────────────────────────────────────────────
+// Risk summary card
 class _RiskSummaryCard extends StatelessWidget {
   const _RiskSummaryCard({
     required this.label,
@@ -555,9 +545,7 @@ class _RiskSummaryCard extends StatelessWidget {
   );
 }
 
-// ── Event details (chips, timeline, duration) ────────────────────────────────
-/// Detected behaviours: category chips, one row per behaviour, and a
-/// timeline of episodes (first five, expandable).
+// Event details (chips, timeline, duration)
 class _EventDetailsSection extends StatefulWidget {
   const _EventDetailsSection({
     required this.events,
@@ -572,7 +560,6 @@ class _EventDetailsSection extends StatefulWidget {
   final String? loadError;
   final VoidCallback onRetry;
 
-  /// Session start, for the "+N min" offsets. Null hides them.
   final DateTime? startedAt;
 
   @override

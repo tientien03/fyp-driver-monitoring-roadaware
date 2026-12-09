@@ -30,7 +30,6 @@ class RecommendationResult {
   final RecommendationSource source;
 }
 
-/// A previous session used only for comparison. Totals only.
 class RecentSessionStats {
   const RecentSessionStats({
     required this.safetyScore,
@@ -68,7 +67,6 @@ class RecommendationRequest {
   final int fatigueSecondHalf;
   final Map<String, int>? penalties;
 
-  /// Up to five earlier sessions, most recent first.
   final List<RecentSessionStats> recentSessions;
   final List<({String title, String detail, String evidence})> findings;
   String get riskLevel =>
@@ -76,7 +74,6 @@ class RecommendationRequest {
   int countOf(Iterable<String> eventTypes) =>
       eventTypes.fold(0, (sum, type) => sum + (eventsByType[type] ?? 0));
 
-  /// Mean safety score of the scored [recentSessions] and how many there are.
   ({double average, int count})? get recentAverage {
     final scores = recentSessions.map((s) => s.safetyScore).whereType<int>();
     if (scores.isEmpty) return null;
@@ -95,9 +92,6 @@ class RecommendationException implements Exception {
   @override
   String toString() => message;
 }
-
-/// Offline, deterministic tips derived from the session totals (at most 4).
-/// Wording is advisory prototype guidance, not an approved safety rule.
 
 List<DrivingRecommendation> ruleBasedRecommendations(
   RecommendationRequest request,
@@ -193,7 +187,6 @@ List<DrivingRecommendation> ruleBasedRecommendations(
 
 // 2. Session charts data (frequency, counts, trends)
 
-/// Fatigue and distraction episodes recorded in one time window of a session.
 class EventFrequencyBucket {
   const EventFrequencyBucket({
     required this.startMinute,
@@ -219,7 +212,6 @@ class EventFrequency {
   bool get hasEvents => buckets.any((bucket) => bucket.total > 0);
 }
 
-/// Count of one behaviour type within a session, largest first.
 class BehaviourCount {
   const BehaviourCount({
     required this.eventType,
@@ -232,7 +224,6 @@ class BehaviourCount {
   final int count;
 }
 
-/// One completed session as a point on the cross-session trend charts.
 class SessionTrendPoint {
   const SessionTrendPoint({
     required this.session,
@@ -244,8 +235,6 @@ class SessionTrendPoint {
   final int fatigueCount;
   final int distractionCount;
 
-  /// Only penalty-scored sessions carry a 0–100 safety score. Older sessions
-  /// that stored a categorical level only are not converted.
   int? get safetyScore => session.riskScoreAtEnd;
 
   int get eventCount => fatigueCount + distractionCount;
@@ -254,7 +243,6 @@ class SessionTrendPoint {
 class SessionTrendSummary {
   const SessionTrendSummary({required this.points});
 
-  /// Oldest first.
   final List<SessionTrendPoint> points;
 
   int get sessionCount => points.length;
@@ -280,7 +268,6 @@ class SessionTrendSummary {
 
   int get totalMinutes => totalSeconds ~/ 60;
 
-  /// Recorded episodes per hour of monitoring, or null below one minute.
   double? get eventsPerHour {
     final minutes = totalMinutes;
     if (minutes <= 0) return null;
@@ -290,9 +277,6 @@ class SessionTrendSummary {
 
 class SessionAnalytics {
   const SessionAnalytics._();
-
-  /// Groups events into at most [maxBuckets] equal time windows from the
-  /// session start. Window length is a whole number of minutes.
 
   static EventFrequency eventFrequency({
     required DateTime startedAt,
@@ -365,7 +349,6 @@ class SessionAnalytics {
     );
   }
 
-  /// Fatigue episodes in the first and second half of the session.
   static ({int firstHalf, int secondHalf}) fatigueSplit({
     required DateTime startedAt,
     required Duration duration,
@@ -388,7 +371,6 @@ class SessionAnalytics {
     return (firstHalf: firstHalf, secondHalf: secondHalf);
   }
 
-  /// Builds chronological trend points from sessions and grouped event counts.
   static SessionTrendSummary trends({
     required List<SessionRecord> sessions,
     required List<({int sessionId, String eventType, int count})> eventCounts,
@@ -424,14 +406,12 @@ class SessionAnalytics {
 
 // 3. On-device LLM tips (download, generate, parse)
 
-/// Where the on-device model is in its download/install life cycle.
 enum LlmModelStatus {
   checking,
   unsupported,
   notDownloaded,
   downloading,
 
-  /// Copying the model packaged in the app to private storage (first run).
   installing,
   ready,
   error,
@@ -443,7 +423,6 @@ class LlmModelState {
 
   final LlmModelStatus status;
 
-  /// 0-1 while downloading.
   final double? progress;
   final String? message;
 }
@@ -471,7 +450,6 @@ class OnDeviceLlm {
 
   bool get isReady => state.value.status == LlmModelStatus.ready;
 
-  /// The model is packaged in the app (pre-installed), so no download.
   bool get bundled => _bundled;
   bool _bundled = false;
   Future<void>? _refreshing;
@@ -482,8 +460,6 @@ class OnDeviceLlm {
   Future<Map<String, Object?>> _info() async =>
       (await _channel.invokeMapMethod<String, Object?>('info')) ?? const {};
 
-  /// Reads whether the model is supported and installed. A model packaged
-  /// in the app is copied into place on first run (no download).
   Future<void> refresh() {
     final running = _refreshing;
     if (running != null) return running;
@@ -527,7 +503,6 @@ class OnDeviceLlm {
     }
   }
 
-  /// One-time download (about 940 MB). Uses Wi-Fi or mobile data.
   Future<void> download() async {
     if (state.value.status == LlmModelStatus.downloading) return;
     final info = await _info();
@@ -607,7 +582,6 @@ class OnDeviceLlm {
     }
   }
 
-  /// Runs the model once. Loads the model into memory on first use.
   Future<String> generate({
     required String system,
     required String user,
@@ -627,9 +601,6 @@ class OnDeviceLlm {
     return text;
   }
 }
-
-/// Driving tips written by the on-device model. Nothing leaves the
-/// device; the input is the session totals already shown on the summary.
 
 class OnDeviceRecommendationService {
   OnDeviceRecommendationService({OnDeviceLlm? llm})
@@ -663,7 +634,6 @@ class OnDeviceRecommendationService {
       'is high or fatigue rose in the second half, tell the driver to stop '
       'driving and rest before the next trip.';
 
-  /// GBNF grammar (llama.cpp): forces exactly the JSON shape the app reads.
   static const grammar = r'''
     # {"recommendations": [ 3 to 4 tips ]}
     root  ::= "{" ws "\"recommendations\":" ws "[" ws items ws "]" ws "}"
@@ -681,7 +651,6 @@ class OnDeviceRecommendationService {
     ws    ::= [ \n]{0,2}
   ''';
 
-  /// Plain-language summary of the totals; easier for a small model than JSON.
   @visibleForTesting
   static String describe(RecommendationRequest request) {
     String label(String type) => type.replaceAll('_', ' ');
@@ -835,7 +804,6 @@ class OnDeviceRecommendationService {
     ),
   ];
 
-  /// Words of 3+ letters, lower case, for comparing tips.
   static Set<String> _words(String text) =>
       text
           .toLowerCase()
@@ -843,7 +811,6 @@ class OnDeviceRecommendationService {
           .where((w) => w.length > 2)
           .toSet();
 
-  /// Same tip: the same title, or at least 60% of words shared (Jaccard).
   static bool _sameTip(DrivingRecommendation a, DrivingRecommendation b) {
     final ta = _words(a.title), tb = _words(b.title);
     if (ta.isNotEmpty && ta.length == tb.length && ta.containsAll(tb)) {
@@ -875,8 +842,6 @@ class RecommendationController extends ChangeNotifier {
   RecommendationResult? _result;
   bool _loadingAi = false;
 
-  /// The page can close while the on-device model is still writing tips;
-  /// a late result must not touch a disposed controller.
   bool _disposed = false;
   String? _aiError;
 
@@ -884,7 +849,6 @@ class RecommendationController extends ChangeNotifier {
   bool get loadingAi => _loadingAi;
   String? get aiError => _aiError;
 
-  /// True once the on-device model has been downloaded to this phone.
   bool get aiAvailable => _ai.isAvailable;
 
   void update(RecommendationRequest request) {

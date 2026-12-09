@@ -16,17 +16,13 @@ class DemoMode {
   static const _channel = MethodChannel('roadaware/device');
   static bool _isEmulator = false;
 
-  /// Current state; widgets listen to it so the switch applies at once.
   static final ValueNotifier<bool> notifier = ValueNotifier(false);
 
   static bool get enabled => notifier.value;
   static set enabled(bool value) => notifier.value = value;
 
-  /// True when the app runs on an Android emulator.
   static bool get isEmulator => _isEmulator;
 
-  /// Detects the emulator once at startup and uses it as the default.
-  /// Errors and non-Android platforms count as a real device.
   static Future<void> init() async {
     try {
       _isEmulator = await _channel.invokeMethod<bool>('isEmulator') ?? false;

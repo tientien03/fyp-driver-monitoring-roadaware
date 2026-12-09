@@ -2,8 +2,6 @@ part of '../app_shell.dart';
 
 // Setup page (step 1 of 3): camera permission and placement tips.
 
-/// Camera Setup & Privacy (step 1 of 3). Fits one screen: the camera fills
-/// the space left by the permission row and the "Before you drive" grid.
 class SetupPage extends StatefulWidget {
   const SetupPage({super.key, required this.onBack, required this.onContinue});
   final VoidCallback onBack;
@@ -14,7 +12,6 @@ class SetupPage extends StatefulWidget {
 }
 
 class _SetupPageState extends State<SetupPage> {
-  /// Below this height the camera gets a fixed size and the page scrolls.
   static const _minFixedHeight = 520.0;
 
   final _cameraKey = GlobalKey();
@@ -85,7 +82,6 @@ class _SetupPageState extends State<SetupPage> {
   }
 }
 
-/// Real camera permission state, taken from the live preview.
 class _CameraPermissionRow extends StatelessWidget {
   const _CameraPermissionRow({required this.status});
 

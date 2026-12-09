@@ -36,7 +36,6 @@ class BackgroundCameraFeed implements CameraFeed, BehaviourDetectionFeed {
   ValueListenable<BehaviourDetectionSnapshot> get behaviourDetections =>
       _behaviour;
 
-  /// Opens the background camera; throws if Android refuses it.
   Future<void> start() async {
     await _placement.initialize();
     _sub = _frames.receiveBroadcastStream().listen(
@@ -85,7 +84,6 @@ class MonitoringBubble {
 
   final MethodChannel _channel;
 
-  /// Whether "Display over other apps" is allowed.
   Future<bool> canShow() async =>
       await _channel.invokeMethod<bool>('canShow') ?? false;
 
@@ -114,7 +112,6 @@ class WarningNotification {
 
   final MethodChannel _channel;
 
-  /// False when Android blocked notifications (nothing was shown).
   Future<bool> show({
     required String title,
     required String message,
@@ -148,7 +145,6 @@ class MonitoringNotification {
 
   static const endActionId = 'end_session';
 
-  /// Call once at app start, before any session.
   static void init() {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     FlutterForegroundTask.init(
@@ -215,7 +211,6 @@ class MonitoringNotification {
 void _monitoringCallback() =>
     FlutterForegroundTask.setTaskHandler(_MonitoringTaskHandler());
 
-/// Runs in the service isolate: forwards notification taps to the app.
 class _MonitoringTaskHandler extends TaskHandler {
   @override
   Future<void> onStart(DateTime timestamp, TaskStarter starter) async {}
@@ -249,10 +244,8 @@ class BackgroundMonitoringController with WidgetsBindingObserver {
   final ValueChanged<FacePlacementSnapshot> onPlacement;
   final ValueChanged<BehaviourDetectionSnapshot> onDetection;
 
-  /// Background camera started (true) or could not start (false).
   final ValueChanged<bool> onCameraActive;
 
-  /// The driver pressed End session on the notification.
   final VoidCallback onEndRequested;
   final MonitoringBubble _bubble;
   final WarningNotification _warnings;
@@ -272,7 +265,8 @@ class BackgroundMonitoringController with WidgetsBindingObserver {
   bool get inBackground => _inBackground;
   bool get notificationShown => _notificationShown;
   bool get bubbleAllowed => _bubbleAllowed;
-  bool get _supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  bool get _supported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   Future<void> start() async {
     if (_active || !_supported) return;
@@ -339,7 +333,6 @@ class BackgroundMonitoringController with WidgetsBindingObserver {
     _releaseCamera = null;
   }
 
- 
   Future<bool> warn({
     required String title,
     required String message,
@@ -349,7 +342,6 @@ class BackgroundMonitoringController with WidgetsBindingObserver {
     return _warnings.show(title: title, message: message, urgent: urgent);
   }
 
-  /// Updates the bubble (immediately) and notification (at most every 5 s).
   Future<void> update({
     required String title,
     required String detail,

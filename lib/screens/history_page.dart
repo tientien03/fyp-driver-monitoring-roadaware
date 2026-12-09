@@ -3,11 +3,10 @@ part of '../app_shell.dart';
 // History & Trends page: range picker, 3 tabs (Overview · Patterns ·
 // Insights) and the saved session list.
 
-// ── Page ─────────────────────────────────────────────────────────────────────
+// Page
 class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key, this.onBack, required this.onOpenSession});
 
-  /// Optional: History is a bottom tab, so the shell passes no back action.
   final VoidCallback? onBack;
   final ValueChanged<SessionRecord> onOpenSession;
 
@@ -303,7 +302,7 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 }
 
-// ── Section tabs & date range ────────────────────────────────────────────────
+// Section tabs & date range
 enum _HistorySection {
   overview('Overview'),
   patterns('Patterns'),
@@ -341,7 +340,6 @@ class _SectionTabs extends StatelessWidget {
   );
 }
 
-/// Selected tab: raised white card with a soft shadow and a green underline.
 class _SectionTab extends StatelessWidget {
   const _SectionTab({
     required this.section,
@@ -441,12 +439,10 @@ class _RangePicker extends StatelessWidget {
   }
 }
 
-// ── Overview: score headline & trend charts ──────────────────────────────────
-/// Latest score and the change from the session before it.
+// Overview: score headline & trend charts
 class _ScoreHeadline extends StatelessWidget {
   const _ScoreHeadline({required this.points});
 
-  /// Scored sessions, oldest first.
   final List<SessionTrendPoint> points;
 
   @override
@@ -518,7 +514,6 @@ class _ScoreHeadline extends StatelessWidget {
 class _SafetyScoreTrendChart extends StatelessWidget {
   const _SafetyScoreTrendChart({required this.points});
 
-  /// Only points with a non-null safetyScore.
   final List<SessionTrendPoint> points;
 
   static Color _scoreColor(double score) {
@@ -902,8 +897,7 @@ class _LegendDot extends StatelessWidget {
   }
 }
 
-// ── Overview: behaviours & model ─────────────────────────────────────────────
-/// Emoji for a behaviour type (History "Top behaviours").
+// Overview: behaviours & model
 String _behaviourEmoji(String eventType) => switch (eventType) {
   'drowsy_eye' => '👁',
   'yawn' => '😮',
@@ -916,7 +910,6 @@ String _behaviourEmoji(String eventType) => switch (eventType) {
   _ => '•',
 };
 
-/// All-session fatigue/distraction split and the top three behaviours.
 class _EventSplit extends StatelessWidget {
   const _EventSplit({
     required this.fatigue,
@@ -1040,7 +1033,6 @@ class _EventSplit extends StatelessWidget {
   }
 }
 
-/// Current model as a highlight card; older models (if any) faded below.
 class _ModelHighlight extends StatelessWidget {
   const _ModelHighlight({required this.models, required this.currentId});
 
@@ -1183,12 +1175,10 @@ class _ModelHighlight extends StatelessWidget {
   }
 }
 
-// ── Session list ─────────────────────────────────────────────────────────────
-/// Sessions grouped by day, newest first; first [collapsed] shown.
+// Session list
 class _SessionList extends StatefulWidget {
   const _SessionList({required this.points, required this.onOpen});
 
-  /// Newest first.
   final List<SessionTrendPoint> points;
   final ValueChanged<SessionRecord> onOpen;
 
@@ -1275,7 +1265,6 @@ class _SessionHistoryRow extends StatelessWidget {
   final SessionTrendPoint point;
   final VoidCallback onTap;
 
-  /// "45 s", "12 min" or "1 h 05 min".
   static String _duration(int seconds) {
     if (seconds < 60) return '$seconds s';
     final minutes = seconds ~/ 60;
@@ -1370,8 +1359,7 @@ class _SessionHistoryRow extends StatelessWidget {
   }
 }
 
-// ── Small helpers ────────────────────────────────────────────────────────────
-/// Text kept on a single line; shrinks to fit instead of wrapping.
+// Small helpers
 class _OneLine extends StatelessWidget {
   const _OneLine(this.text, {required this.style});
 
