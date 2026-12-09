@@ -88,7 +88,6 @@ class SessionDatabase implements WorkingStatusStore {
           );
         }
         if (oldVersion < 11) {
-          // Whole minutes lost sub-minute time (a 45 s session showed 00:00).
           await _addColumnIfMissing(
             db,
             'sessions',
@@ -97,18 +96,12 @@ class SessionDatabase implements WorkingStatusStore {
           );
         }
         if (oldVersion < 12) {
-          // v3–v11 kept a legacy face_baseline table that the app no longer
-          // writes or reads; calibration now lives in memory per session.
           await db.execute('DROP TABLE IF EXISTS face_baseline');
         }
         if (oldVersion < 13) {
-          // Score breakdown per session, so Session Details can show it.
-          // Sessions saved before v13 have no row.
           await _createScoreBreakdownTable(db);
         }
         if (oldVersion < 14) {
-          // Event duration (end − start) in milliseconds; null for events
-          // saved earlier or still open when the app stopped.
           await _addColumnIfMissing(
             db,
             'detection_events',
@@ -119,47 +112,29 @@ class SessionDatabase implements WorkingStatusStore {
           await _createScoreBreakdownTable(db);
         }
         if (oldVersion < 15) {
-          // Time-aware score (19 Nov 2026): per-minute windows and a
-          // behaviour-episode penalty. v14 breakdown rows used a different
-          // formula and are dropped, as at v14; sessions keep their score.
           await db.execute('DROP TABLE IF EXISTS score_breakdown');
           await _createScoreBreakdownTable(db);
         }
         if (oldVersion < 16) {
-          // Analytics (20 Nov 2026): warning records. Existing rows are
-          // untouched; older sessions simply have none. (v16 also created
-          // rest_breaks and forecast_records; dropped at v17 and v18.)
           await _createAnalyticsTables(db);
         }
         if (oldVersion < 17) {
-          // Rest-break recording was removed (20 Nov 2026, driver's
-          // decision). The table was never shown or exported; drop it.
           await db.execute('DROP TABLE IF EXISTS rest_breaks');
         }
         if (oldVersion < 18) {
-          // Forecasting was removed (23 Nov 2026, driver's decision); its
-          // records and index are dropped. Other tables are unchanged.
           await db.execute('DROP TABLE IF EXISTS forecast_records');
         }
         if (oldVersion < 19) {
-          // Face analysis (ML Kit) switch (24 Nov 2026): 1 on, 0 model only.
-          // Older sessions stay null and read as on.
           await _addColumnIfMissing(db, 'sessions', 'face_analysis', 'INTEGER');
         }
         if (oldVersion < 20) {
-          // Driver tracking and visible passengers (24 Nov 2026): context
-          // segments and the passenger context of each event. Additive only;
-          // older rows stay as they are (no context).
+
           await _createContextTables(db);
         }
         if (oldVersion < 21) {
-          // Working status, simulated ride-hailing prompt (24 Nov 2026).
-          // Additive: older sessions keep working = null (unknown).
           await _createWorkTables(db);
         }
         if (oldVersion < 22) {
-          // "Classified as drowsy" penalty (26 Nov 2026). Additive: older
-          // minutes read as 0 (no drowsy penalty under the old formula).
           for (final (table, column, type) in const [
             ('score_minutes', 'drowsy_warnings', 'INTEGER NOT NULL DEFAULT 0'),
             ('score_minutes', 'drowsy_penalty', 'INTEGER NOT NULL DEFAULT 0'),
