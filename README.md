@@ -178,8 +178,6 @@ android/app/src/main/
 ├── kotlin/…                    # native channels: ML Kit, CameraX, alerts, LLM
 └── cpp/                        # llama.cpp JNI bridge
 assets/models/                  # YOLO26n TFLite models (INT8 512 px is the default)
-docs/                           # specification (source of truth) and diagrams
-test/                           # unit and widget tests
 tools/                          # model fetch, benchmark and evaluation scripts
 model training/                 # Colab notebook: dataset analysis, training, evaluation, TFLite export
 ```
