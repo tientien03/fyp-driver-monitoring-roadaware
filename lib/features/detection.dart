@@ -7,11 +7,6 @@ import '../models/detection_event.dart';
 import 'driver_tracking.dart';
 import 'face_placement.dart';
 
-// Behaviour detection with the YOLO model.
-// 1 Detection types & models · 2 Events · 3 Model speed stats
-// · 4 Model service · 5 Detection controller & benchmark
-
-// 1. Detection types & model options
 
 enum BehaviourDetectionStatus {
   waiting,
@@ -530,8 +525,6 @@ class BehaviourModelService implements BehaviourModelRunner {
     if (model == null || !model.isInitialized) {
       throw StateError('The local behavior model is not loaded.');
     }
-    // The model runs at the lower `awake` threshold; every other class is
-    // filtered back to the usual 0.25 (driver's decision, 24 Nov 2026).
     final response = await model.predict(
       jpegBytes,
       confidenceThreshold: awakeConfidenceThreshold,
@@ -630,8 +623,6 @@ class AndroidCameraFrameEncoder implements CameraFrameJpegEncoder {
     return jpeg;
   }
 }
-
-// 5. Detection controller & benchmark
 
 class BehaviourDetectionController
     extends ValueNotifier<BehaviourDetectionSnapshot> {

@@ -7,11 +7,6 @@ import 'detection.dart';
 import 'driver_tracking.dart';
 import 'face_placement.dart';
 
-// Camera: permission, front camera feed and the preview controller.
-// 1 Camera service types · 2 Device camera · 3 Preview controller
-
-// 1. Camera service types & ownership
-
 enum CameraAccess { granted, denied, permanentlyDenied, restricted }
 
 enum CameraFailure {
